@@ -1,0 +1,14 @@
+name: probe-runners
+on:
+  workflow_dispatch:
+jobs:
+  ubuntu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "ubuntu runner ok: $(uname -a)"
+  macos:
+    runs-on: macos-14
+    timeout-minutes: 5
+    steps:
+      - run: echo "macos runner ok: $(uname -a)"
