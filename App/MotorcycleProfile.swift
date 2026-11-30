@@ -27,15 +27,28 @@ enum MotorcycleProfile: String, CaseIterable {
         return CWL(names[self]!)
     }
     var menuTitle: String { (self == .shouqu || self == .fordYilian) ? title : title + CWL("（实验）") }
+    /// 车机画面档位（对齐 My Carplay 1.8「输出设置 · 车机画面」）。自动适配时回退 1904×672。
+    private var fordScreenSize: ReceiverConfiguration.CarScreenSize? {
+        let count = ReceiverConfiguration.carScreenSizes.count
+        guard count > 0 else { return nil }
+        let stored = UserDefaults.standard.object(forKey: "carScreenSizeIndex") as? Int
+            ?? ReceiverConfiguration.defaultCarScreenIndex
+        return ReceiverConfiguration.carScreenSizes[min(max(stored, 0), count - 1)]
+    }
     var width: Int {
-        switch self { case .fordYilian: return 1904; case .shouqu: return 960; case .kove625X, .koveInstrument: return 640; case .moriniXCape1200: return 1024
+        switch self { case .fordYilian: return fordScreenSize?.width ?? 1904; case .shouqu: return 960; case .kove625X, .koveInstrument: return 640; case .moriniXCape1200: return 1024
         case .kove450Rally: return 1280; case .kove800X: return 600; default: return 1280 }
     }
     var height: Int {
-        switch self { case .fordYilian: return 672; case .shouqu: return 416; case .kove625X, .koveInstrument: return 480; case .moriniXCape1200: return 464
+        switch self { case .fordYilian: return fordScreenSize?.height ?? 672; case .shouqu: return 416; case .kove625X, .koveInstrument: return 480; case .moriniXCape1200: return 464
         case .kove450Rally: return 640; case .kove800X: return 1024; default: return 720 }
     }
-    var fps: Int { self == .fordYilian ? 60 : transport == .shouqu ? 5 : (transport == .yunmo || transport == .erya) ? 10 : 30 }
+    var fps: Int {
+        if self == .fordYilian {
+            return (UserDefaults.standard.object(forKey: "fordYilianFrameRateMode") as? Int ?? 1) == 0 ? 30 : 60
+        }
+        return transport == .shouqu ? 5 : (transport == .yunmo || transport == .erya) ? 10 : 30
+    }
     var defaultAddress: String { transport == .yunmo ? "192.168.4.1" : "" }
     var byteCatBLE: Bool { self == .kove450Rally }
     var detail: String {
