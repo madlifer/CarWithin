@@ -197,9 +197,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private let motorcycleAddressField = UITextField()
     /// 福特亿连专属控件。存储键沿用样本二进制里的原始键名：
     /// fordConnectionMode / fordHotspotAddress / fordYilianFrameRateMode / fordRoundedCorners。
-    private let fordConnectionControl = ChoiceMenu(items: [CWL("亿连"), CWL("热点")])
-    private let fordFrameRateControl = ChoiceMenu(items: ["30 FPS", "25 FPS"])
+    private let fordConnectionControl = ChoiceMenu(items: [CWL("亿连"), CWL("车机连手机热点 (实验)")])
+    private let fordFrameRateControl = ChoiceMenu(items: ["30 FPS", CWL("固定 60 FPS"), CWL("自适应 30/60 FPS")])
     private let fordRoundedSwitch = UISwitch()
+    private let carScreenSizeControl = ChoiceMenu(items: ReceiverConfiguration.carScreenSizes.map { $0.label })
+    private let dockLayoutControl = ChoiceMenu(items: ReceiverConfiguration.dockLayouts)
     private let fordHotspotAddressField = UITextField()
     private let eryaVideoPortField = UITextField()
     private let eryaControlPortField = UITextField()
@@ -307,9 +309,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private let headUnitOutput = ChoiceMenu(items: HeadUnitOutput.menuOrder.map(\.title))
     private enum HeadUnitOutput: Int {
         // Persisted in headUnitOutputV2. Append new modes after existing values.
-        case browser, carLife, airPlay, tailing, ninebot, zeeho, ninebotSeven, ninebot43, zeehoSEPlus, zeehoAE2, cfmoto5, cfmoto62, cfmoto700MT, cfmoto800MT, cfmoto675SRR, benelliTRK, vogeDS800X, zontes368E, zontes368G, zontes703RR, qjSRT550, kove625X, moriniXCape1200, kove450Rally, kove800X, shouqu, zeehoAE4i, koveInstrument
+        case browser, carLife, airPlay, tailing, ninebot, zeeho, ninebotSeven, ninebot43, zeehoSEPlus, zeehoAE2, cfmoto5, cfmoto62, cfmoto700MT, cfmoto800MT, cfmoto675SRR, benelliTRK, vogeDS800X, zontes368E, zontes368G, zontes703RR, qjSRT550, kove625X, moriniXCape1200, kove450Rally, kove800X, shouqu, zeehoAE4i, koveInstrument, fordYilian
         // Display order is independent of the persisted raw values above.
-        static let menuOrder: [Self] = [.browser, .carLife, .airPlay, .ninebot43, .ninebot, .ninebotSeven, .tailing, .zeeho, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto675SRR, .shouqu, .benelliTRK, .vogeDS800X, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .koveInstrument, .moriniXCape1200, .kove450Rally, .kove800X]
+        static let menuOrder: [Self] = [.browser, .carLife, .airPlay, .fordYilian, .ninebot43, .ninebot, .ninebotSeven, .tailing, .zeeho, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto675SRR, .shouqu, .benelliTRK, .vogeDS800X, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .koveInstrument, .moriniXCape1200, .kove450Rally, .kove800X]
         var menuIndex: Int { Self.menuOrder.firstIndex(of: self)! }
         var title: String {
             switch self {
@@ -326,6 +328,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             case .zeehoAE2: return CWL("极核 AE2 Pro 5 寸")
             case .cfmoto5: return CWL("春风 5 寸")
             case .cfmoto62: return CWL("春风 6.2 寸")
+            case .fordYilian: return CWL("锐界 L 无线亿联")
             default: return motorcycleProfile?.menuTitle ?? ""
             }
         }
@@ -348,6 +351,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         }
         var motorcycleProfile: MotorcycleProfile? {
             switch self {
+            case .fordYilian: return .fordYilian
             case .cfmoto700MT: return .cfmoto700MT
             case .cfmoto800MT: return .cfmoto800MT
             case .cfmoto675SRR: return .cfmoto675SRR
@@ -2482,7 +2486,7 @@ extension ReceiverViewController {
         motorcycleAddressField.addTarget(self, action: #selector(saveMotorcycleAddress), for: .editingDidEnd)
         fordHotspotAddressField.keyboardType = .decimalPad
         fordHotspotAddressField.addTarget(self, action: #selector(saveFordSettings), for: .editingDidEnd)
-        for control in [fordConnectionControl, fordFrameRateControl] {
+        for control in [fordConnectionControl, fordFrameRateControl, carScreenSizeControl, dockLayoutControl] {
             control.addTarget(self, action: #selector(fordSettingsChanged), for: .valueChanged)
         }
         fordRoundedSwitch.addTarget(self, action: #selector(fordSettingsChanged), for: .valueChanged)
@@ -2597,8 +2601,10 @@ extension ReceiverViewController {
         let defaults = UserDefaults.standard
         fordConnectionControl.selectedSegmentIndex = min(max(defaults.integer(forKey: "fordConnectionMode"), 0), 1)
         fordHotspotAddressField.text = defaults.string(forKey: "fordHotspotAddress") ?? "172.20.10.1"
-        fordFrameRateControl.selectedSegmentIndex = min(max(defaults.object(forKey: "fordYilianFrameRateMode") as? Int ?? 0, 0), 1)
+        fordFrameRateControl.selectedSegmentIndex = min(max(defaults.object(forKey: "fordYilianFrameRateMode") as? Int ?? 1, 0), 2)
         fordRoundedSwitch.isOn = defaults.object(forKey: "fordRoundedCorners") as? Bool ?? true
+        carScreenSizeControl.selectedSegmentIndex = min(max(defaults.object(forKey: "carScreenSizeIndex") as? Int ?? ReceiverConfiguration.defaultCarScreenIndex, 0), ReceiverConfiguration.carScreenSizes.count - 1)
+        dockLayoutControl.selectedSegmentIndex = min(max(defaults.object(forKey: "dockLayoutIndex") as? Int ?? 0, 0), ReceiverConfiguration.dockLayouts.count - 1)
     }
     @objc private func saveFordSettings() {
         let defaults = UserDefaults.standard
@@ -2606,6 +2612,8 @@ extension ReceiverViewController {
         defaults.set(fordHotspotAddressField.text ?? "", forKey: "fordHotspotAddress")
         defaults.set(fordFrameRateControl.selectedSegmentIndex, forKey: "fordYilianFrameRateMode")
         defaults.set(fordRoundedSwitch.isOn, forKey: "fordRoundedCorners")
+        defaults.set(carScreenSizeControl.selectedSegmentIndex, forKey: "carScreenSizeIndex")
+        defaults.set(dockLayoutControl.selectedSegmentIndex, forKey: "dockLayoutIndex")
     }
     @objc private func fordSettingsChanged() {
         saveFordSettings()
@@ -2751,49 +2759,78 @@ extension ReceiverViewController {
 
     fileprivate func rootSettingsPage() -> SettingsPageController {
         page(CWL("设置")) { [unowned self] in
-            var connection: [SettingsRow] = [
-                .page(CWL("使用说明"), icon: ("book.fill", .systemOrange)) { [unowned self] in self.usagePage() }
+            let network: [SettingsRow] = [
+                .control(CWL("投屏输出"), icon: ("airplayvideo", .systemBlue), headUnitOutput),
+                .page(CWL("连接参数"), icon: ("slider.horizontal.3", .systemGray), detail: { [unowned self] in
+                    self.outputMode.title
+                }) { [unowned self] in self.headUnitPage() },
+                .page(CWL("Wi-Fi 预设"), icon: ("list.bullet", .systemBlue), detail: {
+                    WiFiPresetStore.selected()?.ssid ?? CWL("未选择")
+                }) { [unowned self] in self.presetsPage() }
             ]
+            let playback: [SettingsRow] = [
+                .control(CWL("锁屏与后台继续运行"), icon: ("lock.fill", .systemPurple), keepAliveSwitch),
+                .control(CWL("画中画开启时机"), icon: ("pip.fill", .systemIndigo), pictureInPictureTiming),
+                .page(CWL("高级设置"), icon: ("gearshape.2.fill", .systemGray)) { [unowned self] in
+                    self.advancedSettingsPage()
+                }
+            ]
+            let about: [SettingsRow] = [
+                .page(CWL("使用说明"), icon: ("book.fill", .systemOrange)) { [unowned self] in self.usagePage() },
+                .externalLink(CWL("邮件反馈"), icon: ("envelope.fill", .systemBlue)) {
+                    if let url = URL(string: "mailto:feedback@mycarplay.app?subject=My%20Carplay") {
+                        UIApplication.shared.open(url)
+                    }
+                },
+                .page(CWL("关于"), icon: ("info.circle.fill", .systemGray)) { [unowned self] in self.aboutPage() }
+            ]
+            return [
+                SettingsSection(CWL("设备与网络"), network),
+                SettingsSection(CWL("播放与后台"), footer: CWL("锁屏前，请在 iPhone「设置 › 通用 › CarPlay › My Carplay」中打开「锁定时允许 CarPlay」。后台运行会增加耗电。"), playback),
+                SettingsSection("MY CARPLAY", about)
+            ]
+        }
+    }
+
+    /// 高级设置：画面与声音，以及调试类入口。
+    fileprivate func advancedSettingsPage() -> SettingsPageController {
+        page(CWL("高级设置")) { [unowned self] in
+            var media: [SettingsRow] = [
+                .page(CWL("画面"), icon: ("rectangle.on.rectangle", .systemGreen), detail: { [unowned self] in
+                    if self.outputMode.zeehoProfile.map({ $0 != .zeeho62 }) == true || (self.outputMode.motorcycleProfile != nil && self.outputMode.motorcycleProfile?.transport != .thinkerRide) { return CWL("跟随仪表上报尺寸") }
+                    return self.outputMode.usesInstrumentWiFi ? CWL("仪表固定尺寸") : self.followsCarScreen ? CWL("跟随车机") : self.resolutionControl.selectedTitle.components(separatedBy: "（").first
+                }) { [unowned self] in self.displayPage() },
+                .control(CWL("CarPlay 外观"), icon: ("circle.lefthalf.filled", .systemBlue), appearanceControl),
+                .page(CWL("声音"), icon: ("speaker.wave.2.fill", .systemOrange), detail: { [unowned self] in
+                    switch self.soundOutput {
+                    case .myCarplay: return CWL("接收设备播放")
+                    case .phone: return CWL("iPhone 输出")
+                    case .browser: return CWL("Wi-Fi 伴音")
+                    }
+                }) { [unowned self] in self.soundPage() },
+                .control(CWL("驾驶位"), icon: ("steeringwheel", .systemTeal), driveControl),
+                .page(CWL("车辆"), icon: ("car.fill", .systemTeal)) { [unowned self] in self.vehiclePage() }
+            ]
+            if outputMode == .browser {
+                media.append(.page(CWL("HTTPS 设置"), icon: ("lock.shield", .systemBlue)) { [unowned self] in
+                    self.httpsSettingsPage()
+                })
+            }
+            var extra: [SettingsRow] = []
             if needsNetworkDetails {
-                connection.append(.page(CWL("Wi-Fi 与网络"), icon: ("wifi", .systemBlue), detail: { [unowned self] in
+                extra.append(.page(CWL("Wi-Fi 与网络"), icon: ("wifi", .systemBlue), detail: { [unowned self] in
                     self.running || self.waitingForNetwork ? nil : CWL("添加")
                 }) { [unowned self] in self.wifiForm(adding: true) })
             }
-            connection.append(.page(CWL("Wi-Fi 预设"), icon: ("list.bullet", .systemBlue), detail: { WiFiPresetStore.selected()?.ssid ?? CWL("未选择") }) { [unowned self] in self.presetsPage() })
-            connection.append(.control(CWL("当前输出"), icon: ("point.3.connected.trianglepath.dotted", .systemIndigo), headUnitOutput))
-            connection.append(.page(CWL("输出设置"), icon: ("slider.horizontal.3", .systemGray)) { [unowned self] in self.headUnitPage() })
-            if outputMode == .browser {
-                connection.append(.page(CWL("HTTPS 设置"), icon: ("lock.shield", .systemBlue)) { [unowned self] in self.httpsSettingsPage() })
-            }
+            extra.append(.page("电池与 BMS", icon: ("battery.100", .systemGreen)) { [unowned self] in
+                self.antBMS.settingsPage()
+            })
+            extra.append(.page(CWL("诊断与实验"), icon: ("stethoscope", .systemTeal)) { [unowned self] in
+                self.diagnosticsPage()
+            })
             return [
-                SettingsSection(CWL("连接与输出"), connection),
-                SettingsSection("CarPlay", [
-                    .page(CWL("画面"), icon: ("rectangle.on.rectangle", .systemGreen), detail: { [unowned self] in
-                        if self.outputMode.zeehoProfile.map({ $0 != .zeeho62 }) == true || (self.outputMode.motorcycleProfile != nil && self.outputMode.motorcycleProfile?.transport != .thinkerRide) { return "跟随仪表上报尺寸" }
-                        return self.outputMode.usesInstrumentWiFi ? CWL("仪表固定尺寸") : self.followsCarScreen ? CWL("跟随车机") : self.resolutionControl.selectedTitle.components(separatedBy: "（").first
-                    }) { [unowned self] in self.displayPage() },
-                    .control(CWL("CarPlay 外观"), icon: ("circle.lefthalf.filled", .systemBlue), appearanceControl),
-                    .page(CWL("声音"), icon: ("speaker.wave.2.fill", .systemOrange), detail: { [unowned self] in
-                        switch self.soundOutput {
-                        case .myCarplay: return CWL("接收设备播放")
-                        case .phone: return CWL("iPhone 输出")
-                        case .browser: return CWL("Wi-Fi 伴音")
-                        }
-                    }) { [unowned self] in self.soundPage() },
-                    .control(CWL("驾驶位"), icon: ("steeringwheel", .systemTeal), driveControl),
-                    .page(CWL("车辆"), icon: ("car.fill", .systemTeal)) { [unowned self] in self.vehiclePage() }
-                ]),
-                SettingsSection("电池", [
-                    .page("电池与 BMS", icon: ("battery.100", .systemGreen)) { [unowned self] in self.antBMS.settingsPage() }
-                ]),
-                SettingsSection(CWL("后台与画中画"), footer: CWL("锁屏前，请在 iPhone「设置 › 通用 › CarPlay › My Carplay」中打开「锁定时允许 CarPlay」。后台运行会增加耗电。画中画仅显示实时画面。离开 App 时自动开启需打开 iPhone「设置 › 通用 › 画中画」中的自动选项。"), [
-                    .control(CWL("锁屏与后台继续运行"), icon: ("lock.fill", .systemPurple), keepAliveSwitch),
-                    .control(CWL("画中画开启时机"), icon: ("pip.fill", .systemIndigo), pictureInPictureTiming)
-                ]),
-                SettingsSection([
-                    .page(CWL("诊断与实验"), icon: ("stethoscope", .systemTeal)) { [unowned self] in self.diagnosticsPage() },
-                    .page(CWL("关于"), icon: ("info.circle.fill", .systemGray)) { [unowned self] in self.aboutPage() }
-                ])
+                SettingsSection(CWL("画面与声音"), media),
+                SettingsSection(CWL("其他"), extra)
             ]
         }
     }
@@ -3216,16 +3253,7 @@ extension ReceiverViewController {
                 var rows: [SettingsRow] = [.info(CWL("仪表画面"), profile.detail)]
                 // 福特亿连：样本二进制里的专属控件（fordConnectionMode / fordHotspotAddress /
                 // fordYilianFrameRateMode / fordRoundedCorners）与两处固定文案。
-                if profile == .fordYilian {
-                    rows.append(.control(CWL("连接方式"), icon: ("wifi.router", .systemBlue), fordConnectionControl))
-                    if fordConnectionControl.selectedSegmentIndex == 1 {
-                        rows.append(.field(CWL("热点地址"), fordHotspotAddressField, placeholder: "172.20.10.1"))
-                        rows.append(.info(CWL("热点模式"), "福特热点模式 · iPhone"))
-                    }
-                    rows.append(.control(CWL("目标帧率"), icon: ("gauge.with.dots.needle.67percent", .systemGreen), fordFrameRateControl))
-                    rows.append(.control(CWL("圆角输出"), icon: ("rectangle", .systemIndigo), fordRoundedSwitch))
-                    rows.append(.info(CWL("画面合成"), "福特圆角输出 · 等比例适配 · \(profile.width)×\(profile.height)"))
-                }
+                if profile == .fordYilian { return fordYilianOutputSections() }
                 rows.append(.field(CWL("仪表 IP 地址"), motorcycleAddressField, placeholder: profile.defaultAddress.isEmpty ? CWL("留空自动查找") : profile.defaultAddress))
                 rows.append(.note(motorcycleStatus))
                 if profile.transport == .erya {
@@ -3242,6 +3270,33 @@ extension ReceiverViewController {
                 return [SettingsSection(profile.title, footer: profile.instructions, rows)]
             }
         }
+    }
+
+    /// 福特无线亿联输出设置（对齐 My Carplay 1.8 输出设置页两分组）。
+    private func fordYilianOutputSections() -> [SettingsSection] {
+        var connection: [SettingsRow] = [
+            .control(CWL("连接方式"), icon: ("wifi.router", .systemBlue), fordConnectionControl),
+            .field(CWL("车机 IP 地址"), motorcycleAddressField, placeholder: "172.20.10.11"),
+            .note(motorcycleStatus)
+        ]
+        if fordConnectionControl.selectedSegmentIndex == 1 {
+            connection.append(.field(CWL("热点地址"), fordHotspotAddressField, placeholder: "172.20.10.1"))
+            connection.append(.info(CWL("热点模式"), "\u798f\u7279\u70ed\u70b9\u6a21\u5f0f \u00b7 iPhone"))
+        }
+        let picture: [SettingsRow] = [
+            .control(CWL("画面尺寸"), icon: ("aspectratio", .systemGreen), carScreenSizeControl),
+            .control(CWL("画面圆角"), icon: ("rectangle", .systemGreen), fordRoundedSwitch),
+            .control(CWL("Dock 布局"), icon: ("rectangle.split.3x1", .systemBlue), dockLayoutControl),
+            .control(CWL("目标帧率"), icon: ("gauge.with.dots.needle.67percent", .systemGreen), fordFrameRateControl)
+        ]
+        return [
+            SettingsSection(CWL("福特无线亿联"),
+                            footer: CWL("开启 iPhone 个人热点，让车机加入，再打开原厂无线亿联并启动本机 CarPlay。"),
+                            connection),
+            SettingsSection(CWL("车机画面"),
+                            footer: CWL("自动适配读取车机尺寸，首次可能短暂重连。若车机上报 1908\u00d7672，自动适配会用 1904\u00d7672。自适应帧率静止 30 FPS、触控最高 60 FPS。"),
+                            picture)
+        ]
     }
 
     private func airPlayOutputSections() -> [SettingsSection] {

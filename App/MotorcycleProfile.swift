@@ -4,6 +4,7 @@ import Foundation
 enum MotorcycleProfile: String, CaseIterable {
     case cfmoto700MT, cfmoto800MT, cfmoto675SRR, benelliTRK, vogeDS800X, zontes368E, zontes368G, zontes703RR, qjSRT550
     case kove625X, moriniXCape1200, kove450Rally, kove800X, shouqu, koveInstrument
+    case fordYilian
 
     enum Transport { case easyConn, yunmo, thinkerRide, shouqu, erya }
     var transport: Transport {
@@ -21,22 +22,24 @@ enum MotorcycleProfile: String, CaseIterable {
             .benelliTRK: "贝纳利 TRK 502/702/702X", .vogeDS800X: "无极 DS800X", .zontes368E: "升仕 368E",
             .zontes368G: "升仕 368G", .zontes703RR: "升仕 703RR", .qjSRT550: "钱江 SRT550",
             .kove625X: "凯越 625X", .moriniXCape1200: "摩托莫里尼 X-Cape 1200",
-            .kove450Rally: "凯越 450 Rally", .kove800X: "凯越 800X", .shouqu: "首驱 480×208", .koveInstrument: "凯越仪表"]
+            .kove450Rally: "凯越 450 Rally", .kove800X: "凯越 800X", .shouqu: "首驱 480×208", .koveInstrument: "凯越仪表",
+            .fordYilian: "锐界 L 无线亿联"]
         return CWL(names[self]!)
     }
-    var menuTitle: String { self == .shouqu ? title : title + CWL("（实验）") }
+    var menuTitle: String { (self == .shouqu || self == .fordYilian) ? title : title + CWL("（实验）") }
     var width: Int {
-        switch self { case .shouqu: return 960; case .kove625X, .koveInstrument: return 640; case .moriniXCape1200: return 1024
+        switch self { case .fordYilian: return 1904; case .shouqu: return 960; case .kove625X, .koveInstrument: return 640; case .moriniXCape1200: return 1024
         case .kove450Rally: return 1280; case .kove800X: return 600; default: return 1280 }
     }
     var height: Int {
-        switch self { case .shouqu: return 416; case .kove625X, .koveInstrument: return 480; case .moriniXCape1200: return 464
+        switch self { case .fordYilian: return 672; case .shouqu: return 416; case .kove625X, .koveInstrument: return 480; case .moriniXCape1200: return 464
         case .kove450Rally: return 640; case .kove800X: return 1024; default: return 720 }
     }
-    var fps: Int { transport == .shouqu ? 5 : (transport == .yunmo || transport == .erya) ? 10 : 30 }
+    var fps: Int { self == .fordYilian ? 60 : transport == .shouqu ? 5 : (transport == .yunmo || transport == .erya) ? 10 : 30 }
     var defaultAddress: String { transport == .yunmo ? "192.168.4.1" : "" }
     var byteCatBLE: Bool { self == .kove450Rally }
     var detail: String {
+        if self == .fordYilian { return CWL("EasyConn / PXC · H.264 · 1904×672 · 60 FPS") }
         switch transport {
         case .erya: return CWL("Erya · JPEG · 目标 10 FPS · 尺寸由仪表协商")
         case .shouqu: return CWL("480×208 · JPEG · 目标 5 FPS · 仪表逐帧拉取")
@@ -60,6 +63,6 @@ enum MotorcycleProfile: String, CaseIterable {
         return text
     }
     var pxcProfile: CfmotoProfile {
-        .init(width: width, height: height, fps: 30, bitrate: 3_500_000, label: title, discoversEasyConn: true)
+        .init(width: width, height: height, fps: self == .fordYilian ? 60 : 30, bitrate: 3_500_000, label: title, discoversEasyConn: true)
     }
 }

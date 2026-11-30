@@ -77,6 +77,22 @@ struct ReceiverConfiguration {
     ]
     static let defaultResolutionIndex = 1
 
+    /// 车机画面档位（对齐 My Carplay 1.8「输出设置 · 车机画面」9 档）。width/height 为 nil 表示自动适配。
+    struct CarScreenSize { let label: String; let width: Int?; let height: Int? }
+    static let carScreenSizes = [
+        CarScreenSize(label: "兼容·800×448", width: 800, height: 448),
+        CarScreenSize(label: "高清·1280×720", width: 1280, height: 720),
+        CarScreenSize(label: "宽屏·1280×480", width: 1280, height: 480),
+        CarScreenSize(label: "1904×672", width: 1904, height: 672),
+        CarScreenSize(label: "1824×592", width: 1824, height: 592),
+        CarScreenSize(label: "1840×608", width: 1840, height: 608),
+        CarScreenSize(label: "1888×656", width: 1888, height: 656),
+        CarScreenSize(label: "1840×640", width: 1840, height: 640),
+        CarScreenSize(label: CWL("自动适配"), width: nil, height: nil)
+    ]
+    static let defaultCarScreenIndex = 3
+    static let dockLayouts = [CWL("协作版（318 mm）"), CWL("紧凑版（250 mm）"), CWL("隐藏 Dock")]
+
     struct AspectRatio {
         let width: Int
         let height: Int
