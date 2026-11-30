@@ -1,0 +1,72 @@
+trigger: none
+pr: none
+
+pool:
+  vmImage: macos-14
+
+variables:
+  BUNDLE_ID: com.hanlinzhou.SameDeviceCarPlayPoC
+  CONFIG: Release
+
+steps:
+  - bash: |
+      set -euo pipefail
+      sw_vers
+      xcodebuild -version
+      python3 --version
+      uname -m
+    displayName: Show toolchain
+
+  - bash: |
+      set -euo pipefail
+      export TDS_BUNDLE_IDENTIFIER="$(BUNDLE_ID)"
+      python3 Tools/generate_project.py
+      ls -d TDSCarKit.xcodeproj
+    displayName: Generate Xcode project
+
+  - bash: |
+      set -euo pipefail
+      mkdir -p build
+      xcodebuild archive \
+        -project TDSCarKit.xcodeproj \
+        -scheme TDSCarKit \
+        -configuration "$(CONFIG)" \
+        -destination 'generic/platform=iOS' \
+        -archivePath build/TDSCarKit.xcarchive \
+        -derivedDataPath build/dd \
+        PRODUCT_BUNDLE_IDENTIFIER="$(BUNDLE_ID)" \
+        CODE_SIGNING_ALLOWED=NO \
+        CODE_SIGNING_REQUIRED=NO \
+        CODE_SIGN_IDENTITY="" \
+        CODE_SIGN_ENTITLEMENTS="" \
+        ONLY_ACTIVE_ARCH=NO \
+        2>&1 | tee build/xcodebuild.log
+      test -d build/TDSCarKit.xcarchive
+    displayName: Archive without signing
+
+  - bash: |
+      set -euo pipefail
+      APP="build/TDSCarKit.xcarchive/Products/Applications/TDSCarKit.app"
+      test -d "$APP"
+      /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" || true
+      /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist" || true
+      lipo -info "$APP/TDSCarKit" || true
+      rm -rf out artifacts
+      mkdir -p out/Payload artifacts
+      cp -R "$APP" out/Payload/
+      (cd out && /usr/bin/ditto -c -k --sequesterRsrc --keepParent Payload ../artifacts/TDSCarKit-unsigned.ipa)
+      ls -l artifacts
+    displayName: Assemble IPA
+
+  - task: PublishPipelineArtifact@1
+    displayName: Publish unsigned IPA
+    inputs:
+      targetPath: artifacts
+      artifact: TDSCarKit-unsigned-ipa
+
+  - task: PublishPipelineArtifact@1
+    displayName: Publish build logs
+    condition: always()
+    inputs:
+      targetPath: build/dd/Logs/Build
+      artifact: xcodebuild-logs
