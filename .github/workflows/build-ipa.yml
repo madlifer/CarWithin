@@ -1,0 +1,100 @@
+name: Build unsigned IPA
+
+# 在没有 Mac 的情况下产出未签名 arm64 IPA。
+# 公开仓库的 macOS runner 不计费，私有仓库按 10 倍消耗额度（一次约 5–8 分钟 → 50–80 分钟额度）。
+
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_id:
+        description: "PRODUCT_BUNDLE_IDENTIFIER"
+        required: false
+        default: "com.hanlinzhou.SameDeviceCarPlayPoC"
+      configuration:
+        description: "Release 或 Debug"
+        required: false
+        default: "Release"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcode-select -p
+          python3 --version
+          sw_vers
+
+      - name: Generate Xcode project
+        env:
+          TDS_BUNDLE_IDENTIFIER: ${{ inputs.bundle_id || 'com.hanlinzhou.SameDeviceCarPlayPoC' }}
+        run: |
+          set -euo pipefail
+          python3 Tools/generate_project.py
+          grep -c "TDSCarKit" TDSCarKit.xcodeproj/project.pbxproj || true
+
+      - name: Archive without signing
+        env:
+          BUNDLE_ID: ${{ inputs.bundle_id || 'com.hanlinzhou.SameDeviceCarPlayPoC' }}
+          CONFIG: ${{ inputs.configuration || 'Release' }}
+        run: |
+          set -euo pipefail
+          xcodebuild archive \
+            -project TDSCarKit.xcodeproj \
+            -scheme TDSCarKit \
+            -configuration "$CONFIG" \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/TDSCarKit.xcarchive \
+            -derivedDataPath build/dd \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            ONLY_ACTIVE_ARCH=NO \
+            2>&1 | tail -n 300
+
+      - name: Assemble IPA
+        run: |
+          set -euo pipefail
+          APP="build/TDSCarKit.xcarchive/Products/Applications/TDSCarKit.app"
+          test -d "$APP" || { echo "::error::找不到 $APP"; ls -R build/TDSCarKit.xcarchive/Products || true; exit 1; }
+          echo "--- Info.plist ---"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist"
+          echo "--- 架构 ---"
+          lipo -info "$APP/TDSCarKit" || true
+          rm -rf out && mkdir -p out/Payload artifacts
+          cp -R "$APP" out/Payload/
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent out/Payload "TDSCarKit-unsigned.ipa"
+          ls -lh TDSCarKit-unsigned.ipa
+          unzip -l TDSCarKit-unsigned.ipa | head -n 25
+          mv TDSCarKit-unsigned.ipa artifacts/
+          if [ -d build/TDSCarKit.xcarchive/dSYMs ]; then cp -R build/TDSCarKit.xcarchive/dSYMs artifacts/; fi
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TDSCarKit-unsigned-ipa
+          path: artifacts/
+          if-no-files-found: error
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/TDSCarKit-unsigned.ipa
