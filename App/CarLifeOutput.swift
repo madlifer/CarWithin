@@ -11,7 +11,7 @@ import Darwin
 
 /// Sends the CarPlay picture to a head unit's CarLife app and takes its touches and keys back.
 ///
-/// Wire roles follow the OpenXPlay relay: CarWithin listens on seven TCP ports (one per CarLife
+/// Wire roles follow the OpenXPlay relay: My Carplay listens on seven TCP ports (one per CarLife
 /// channel), announces itself with a one-byte UDP datagram to port 7999, and the head unit
 /// connects in. Video is H.264 Annex-B on channel 2. CarLife carries no audio: sound stays on the
 /// iPhone and reaches the car over its Bluetooth link.
@@ -19,7 +19,7 @@ final class CarLifeOutput {
     static let ports: [UInt16] = [7240, 8240, 9240, 9241, 9242, 9340, 9440]
     static let discoveryPort: UInt16 = 7999
 
-    private let queue = DispatchQueue(label: "CarWithin.carlife", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "MyCarplay.carlife", qos: .userInitiated)
     private var listeners: [NWListener] = []
     private var session: Session?
     private var generation = UUID()

@@ -87,7 +87,7 @@ final class ChoiceMenu: UIControl {
 
 /// A status line whose text changes while a settings page is open; the page re-measures its row.
 final class StatusLabel: UILabel {
-    static let didChange = Notification.Name("CarWithinStatusLabelDidChange")
+    static let didChange = Notification.Name("MyCarplayStatusLabelDidChange")
     override var text: String? {
         didSet { if text != oldValue { NotificationCenter.default.post(name: Self.didChange, object: self) } }
     }

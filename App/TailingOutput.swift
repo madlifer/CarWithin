@@ -43,8 +43,8 @@ final class TailingOutputSession: @unchecked Sendable {
     var onState: ((String) -> Void)?
     var onKeyframeRequest: (() -> Void)?
     private let connection: TailingConnection
-    private let decodeQueue = DispatchQueue(label: "CarWithin.tailing.decode", qos: .userInitiated)
-    private let jpegQueue = DispatchQueue(label: "CarWithin.tailing.jpeg", qos: .userInitiated)
+    private let decodeQueue = DispatchQueue(label: "MyCarplay.tailing.decode", qos: .userInitiated)
+    private let jpegQueue = DispatchQueue(label: "MyCarplay.tailing.jpeg", qos: .userInitiated)
     private let condition = NSCondition()
     private var closed = false
     private var failed = false

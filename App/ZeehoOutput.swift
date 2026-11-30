@@ -4,7 +4,7 @@ import VideoToolbox
 
 /// Keeps encoding and the instrument's TCP frame requests off the CarPlay receive queue.
 final class ZeehoOutput {
-    private let queue = DispatchQueue(label: "CarWithin.zeeho", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "MyCarplay.zeeho", qos: .userInitiated)
     private var session: Session?
     private var bmsImage: CGImage?
     private var bmsConfiguration = ANTBMSCardConfiguration()

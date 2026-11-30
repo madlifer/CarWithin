@@ -3,7 +3,7 @@ import CoreImage
 import Foundation
 import VideoToolbox
 
-// Original CarWithin v1.0.3 6.2-inch stack, isolated from SE+ adaptations.
+// Original My Carplay v1.0.3 6.2-inch stack, isolated from SE+ adaptations.
 // Explicit adapters: IP discovery and AE6 1024×484 media/encoder negotiation.
 enum Zeeho62Legacy {
     // BEGIN ORIGINAL62 output
@@ -13,7 +13,7 @@ enum Zeeho62Legacy {
         static let height = 480
         static let fps = 25
 
-        private let queue = DispatchQueue(label: "CarWithin.zeeho", qos: .userInitiated)
+        private let queue = DispatchQueue(label: "MyCarplay.zeeho", qos: .userInitiated)
         private var session: Session?
         private var bmsImage: CGImage?
         private var bmsConfiguration = ANTBMSCardConfiguration()

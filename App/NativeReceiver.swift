@@ -119,7 +119,7 @@ final class NativeReceiver {
             }
             self.videoOutput.onStruggling = { [weak self] peer, reason in DispatchQueue.main.async { self?.onBrowserStruggling?(peer, reason) } }
             if let target = configuration.zeehoAddress {
-                let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "CarWithin",
+                let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "My Carplay",
                     versionCode: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0,
                     model: "iPhone", systemVersion: ProcessInfo.processInfo.operatingSystemVersionString,
                     width: configuration.width, height: configuration.height, rotation: 1)
@@ -148,7 +148,7 @@ final class NativeReceiver {
                let target = configuration.cfmotoAddress.flatMap({ $0.isEmpty ? nil : $0 })
                    ?? PxcConnection.gateway(for: configuration.address) {
                 let output = profile == .sixInch ? self.cfmoto62 : self.cfmoto5
-                let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "CarWithin",
+                let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "My Carplay",
                     versionCode: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0,
                     model: "iPhone", systemVersion: ProcessInfo.processInfo.operatingSystemVersionString,
                     width: configuration.width, height: configuration.height, rotation: 1)
@@ -166,7 +166,7 @@ final class NativeReceiver {
                 let log: (String) -> Void = { [weak self] in self?.log($0) }
                 let keyframe: () -> Void = { [weak self] in self?.requestKeyFrame(reason: "摩托车仪表解码恢复") }
                 if profile.transport == .easyConn {
-                    let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "CarWithin",
+                    let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "My Carplay",
                         versionCode: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0,
                         model: "iPhone", systemVersion: ProcessInfo.processInfo.operatingSystemVersionString,
                         width: configuration.width, height: configuration.height, rotation: 1)
@@ -190,7 +190,7 @@ final class NativeReceiver {
                 self.tailing.onLog = { [weak self] in self?.log($0) }
                 self.tailing.onState = { [weak self] in self?.onTailingState?($0) }
                 self.tailing.onKeyframeRequest = { [weak self] in self?.requestKeyFrame(reason: CWL("台铃解码恢复")) }
-                let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "CarWithin",
+                let phone = configuration.tailingPhoneInfo ?? TailingPhoneInfo(package: Bundle.main.bundleIdentifier ?? "My Carplay",
                     versionCode: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0,
                     model: "iPhone", systemVersion: ProcessInfo.processInfo.operatingSystemVersionString,
                     width: configuration.width, height: configuration.height, rotation: 1)
@@ -582,7 +582,7 @@ final class NativeReceiver {
                 log(CWL("CarPlay 命令：{1}；字段：{2}", [String(describing: type), String(describing: command.keys.sorted().joined(separator: ", "))]))
                 if type == "requestUI" {
                     let url = (command["params"] as? [String: Any])?["url"] as? String
-                    // "videoplayback:" is the parked-video player, which CarWithin does not offer.
+                    // "videoplayback:" is the parked-video player, which My Carplay does not offer.
                     if url == nil || url?.hasPrefix("videoplayback") == false {
                         DispatchQueue.main.async { [weak self] in self?.onCarUIRequested?() }
                     }

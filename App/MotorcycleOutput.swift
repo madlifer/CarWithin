@@ -8,7 +8,7 @@ final class MotorcycleOutput {
     private var session: Session?
 
     init(name: String = "cfmoto") {
-        queue = DispatchQueue(label: "CarWithin.\(name)", qos: .userInitiated)
+        queue = DispatchQueue(label: "My Carplay.\(name)", qos: .userInitiated)
     }
 
     deinit { stop() }

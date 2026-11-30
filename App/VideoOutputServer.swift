@@ -56,7 +56,7 @@ final class VideoOutputServer {
             if case .hostPort(let host, _) = connection.endpoint { peer = "\(host)" } else { peer = CWL("未知设备") }
         }
     }
-    /// One cached access unit; `arrivalUs` is when CarWithin received it (monotonic µs).
+    /// One cached access unit; `arrivalUs` is when My Carplay received it (monotonic µs).
     private struct Frame { let annexB: Data; let sample: Data; let keyframe: Bool; let arrivalUs: UInt64 }
 
     /// Simultaneous viewers (browser or raw). Extra viewers get 503.
@@ -326,7 +326,7 @@ final class VideoOutputServer {
             sendHTTP(status: "200 OK", contentType: "text/html; charset=utf-8", body: BrowserReceiverPage.html, to: client.connection) { [weak self, weak client] in
                 guard let self, let client else { return }; self.close(client, reason: nil)
             }
-        case "/https-setup", "/carwithin.cer", "/carwithin.crt", "/carwithin.mobileconfig":
+        case "/https-setup", "/mycarplay.cer", "/mycarplay.crt", "/mycarplay.mobileconfig":
             serveHTTPSSetup(path, to: client)
         case "/video.h264", "/video.h265", "/video":
             guard viewerCount < Self.maximumViewers else { reject(client, status: "503 Service Unavailable"); return }
@@ -354,8 +354,8 @@ final class VideoOutputServer {
         }
         let content: (String, Data)
         switch path {
-        case "/carwithin.cer", "/carwithin.crt": content = ("application/pkix-cert", root)
-        case "/carwithin.mobileconfig":
+        case "/mycarplay.cer", "/mycarplay.crt": content = ("application/pkix-cert", root)
+        case "/mycarplay.mobileconfig":
             guard let profile = try? LocalTLSIdentity.profile(root: root) else {
                 reject(client, status: "500 Internal Server Error"); return
             }
@@ -363,7 +363,7 @@ final class VideoOutputServer {
         default: content = ("text/html; charset=utf-8", LocalTLSIdentity.setupPage(root: root, port: port))
         }
         sendHTTP(status: "200 OK", contentType: content.0, body: content.1, to: client.connection,
-                 attachment: path == "/carwithin.crt" ? "CarWithin-HTTPS.crt" : nil) { [weak self, weak client] in
+                 attachment: path == "/mycarplay.crt" ? "My Carplay-HTTPS.crt" : nil) { [weak self, weak client] in
             guard let self, let client else { return }; self.close(client, reason: nil)
         }
     }
@@ -425,7 +425,7 @@ final class VideoOutputServer {
             }
             client.webCodecs = webCodecs
             client.usesAudioClock = browserAudio && object["audioClock"] as? Bool == true
-            sendJSON(["type": "status", "text": CWL("已连接 CarWithin，正在等待关键帧")], to: client)
+            sendJSON(["type": "status", "text": CWL("已连接 My Carplay，正在等待关键帧")], to: client)
             replayGOP(to: client)
         case "audio":
             client.wantsAudio = client.usesAudioClock && object["enabled"] as? Bool == true
@@ -478,7 +478,7 @@ final class VideoOutputServer {
             let decoder = object["decoder"] as? String == "webcodecs" ? "WebCodecs" : "MSE"
             onStruggling?(client.peer, "\(decoder) \(reason)")
         case "ping":
-            // Clock sync: the page estimates the offset to CarWithin's clock for end-to-end latency.
+            // Clock sync: the page estimates the offset to My Carplay's clock for end-to-end latency.
             var reply: [String: Any] = ["type": "pong", "s": Double(Self.nowUs())]
             if let t0 = object["t0"] as? Double, t0.isFinite { reply["t0"] = t0 }
             sendJSON(reply, to: client)

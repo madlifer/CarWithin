@@ -1,6 +1,6 @@
 import Foundation
 
-/// Buttons CarWithin can press on the iPhone's behalf. Raw values are the browser message names.
+/// Buttons My Carplay can press on the iPhone's behalf. Raw values are the browser message names.
 enum CarPlayControl: String, CaseIterable {
     case home, back, select, knobPrevious, knobNext
     case previous, playPause, next

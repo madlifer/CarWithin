@@ -2,7 +2,7 @@ import Foundation
 
 /// Bounded, on-device diagnostics. No network upload; exclude logs from backups.
 enum LocalDiagnosticLog {
-    private static let queue = DispatchQueue(label: "CarWithin.diagnostic-log", qos: .utility)
+    private static let queue = DispatchQueue(label: "MyCarplay.diagnostic-log", qos: .utility)
     private static let maximumBytes = 512 * 1024
     private static var directory: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Diagnostics", isDirectory: true)
@@ -35,7 +35,7 @@ enum LocalDiagnosticLog {
     static func export(_ completion: @escaping (URL?) -> Void) {
         queue.async {
             let content = ["previous.log", "current.log"].compactMap { try? Data(contentsOf: directory.appendingPathComponent($0)) }.reduce(Data(), +)
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent("CarWithin-diagnostics.txt")
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("MyCarplay-diagnostics.txt")
             do { try content.write(to: url, options: .atomic); DispatchQueue.main.async { completion(url) } }
             catch { DispatchQueue.main.async { completion(nil) } }
         }

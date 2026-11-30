@@ -152,7 +152,7 @@ final class ShouquConnection: @unchecked Sendable {
         let steps: [(Double, UInt32, [String:Any])] = [(0,0x204c0,["state":0,"msg":""]),
             (0.5,0x20490,["status":0]), (1.3,0x20020,["height":896,"width":414,"mode":2,"displayRotation":0]),
             (1.9,0x20210,["sendPlayEvent":false]), (1.9,0x201e0,["status":true]), (2.9,0x200e0,["type":1])]
-        let scheduler = DispatchQueue(label:"CarWithin.shouqu.control")
+        let scheduler = DispatchQueue(label:"MyCarplay.shouqu.control")
         for (delay, cmd, body) in steps {
             scheduler.asyncAfter(deadline:.now()+delay) { [self] in
                 condition.lock(); let active = !closed && session === socket; condition.unlock()

@@ -1973,88 +1973,88 @@
         }
       }
     },
-    "CarWithin %@" : {},
-    "CarWithin HTTPS 根证书" : {
+    "My Carplay %@" : {},
+    "My Carplay HTTPS 根证书" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarWithin HTTPS Root Certificate"
+            "value" : "My Carplay HTTPS Root Certificate"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarWithin HTTPS 根证书"
+            "value" : "My Carplay HTTPS 根证书"
           }
         }
       }
     },
-    "CarWithin 多媒体键" : {
+    "My Carplay 多媒体键" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarWithin Media Keys"
+            "value" : "My Carplay Media Keys"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarWithin 多媒体键"
+            "value" : "My Carplay 多媒体键"
           }
         }
       }
     },
-    "CarWithin 旋钮" : {
+    "My Carplay 旋钮" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarWithin Rotary Controller"
+            "value" : "My Carplay Rotary Controller"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarWithin 旋钮"
+            "value" : "My Carplay 旋钮"
           }
         }
       }
     },
-    "CarWithin 电话键" : {
+    "My Carplay 电话键" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarWithin Phone Keys"
+            "value" : "My Carplay Phone Keys"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarWithin 电话键"
+            "value" : "My Carplay 电话键"
           }
         }
       }
     },
-    "CarWithin 触控屏" : {
+    "My Carplay 触控屏" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarWithin Touchscreen"
+            "value" : "My Carplay Touchscreen"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarWithin 触控屏"
+            "value" : "My Carplay 触控屏"
           }
         }
       }
@@ -2900,36 +2900,36 @@
         }
       }
     },
-    "iPhone 连上仪表 Wi-Fi，选择对应预设，先在 CarWithin 启动本机 CarPlay。没有画面时，保持 CarWithin 运行，再到九号出行开启投屏导航。" : {
+    "iPhone 连上仪表 Wi-Fi，选择对应预设，先在 My Carplay 启动本机 CarPlay。没有画面时，保持 My Carplay 运行，再到九号出行开启投屏导航。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connect the iPhone to the dashboard’s Wi-Fi and select the matching preset. Start CarPlay on this iPhone in CarWithin first. If no video appears, keep CarWithin running and enable navigation projection in the Ninebot app."
+            "value" : "Connect the iPhone to the dashboard’s Wi-Fi and select the matching preset. Start CarPlay on this iPhone in My Carplay first. If no video appears, keep My Carplay running and enable navigation projection in the Ninebot app."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone 连上仪表 Wi-Fi，选择对应预设，先在 CarWithin 启动本机 CarPlay。没有画面时，保持 CarWithin 运行，再到九号出行开启投屏导航。"
+            "value" : "iPhone 连上仪表 Wi-Fi，选择对应预设，先在 My Carplay 启动本机 CarPlay。没有画面时，保持 My Carplay 运行，再到九号出行开启投屏导航。"
           }
         }
       }
     },
-    "iPhone 连上仪表 Wi-Fi，选择对应预设，在 CarWithin 启动 CarPlay。" : {
+    "iPhone 连上仪表 Wi-Fi，选择对应预设，在 My Carplay 启动 CarPlay。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connect your iPhone to the dashboard Wi-Fi, select the matching preset, and start CarPlay in CarWithin."
+            "value" : "Connect your iPhone to the dashboard Wi-Fi, select the matching preset, and start CarPlay in My Carplay."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone 连上仪表 Wi-Fi，选择对应预设，在 CarWithin 启动 CarPlay。"
+            "value" : "iPhone 连上仪表 Wi-Fi，选择对应预设，在 My Carplay 启动 CarPlay。"
           }
         }
       }
@@ -5895,34 +5895,34 @@
         }
       }
     },
-    "先在 CarWithin 点“启动本机 CarPlay”。若仪表没出画，保持 CarWithin 运行，再去极核 APP 打开仪表投屏导航。仪表出画后立刻切回或划掉极核 APP。" : {
+    "先在 My Carplay 点“启动本机 CarPlay”。若仪表没出画，保持 My Carplay 运行，再去极核 APP 打开仪表投屏导航。仪表出画后立刻切回或划掉极核 APP。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start local CarPlay in CarWithin first. If the dashboard has no picture, keep CarWithin running and enable dashboard navigation casting in the ZEEHO app. As soon as the picture appears, switch back to CarWithin or close the ZEEHO app."
+            "value" : "Start local CarPlay in My Carplay first. If the dashboard has no picture, keep My Carplay running and enable dashboard navigation casting in the ZEEHO app. As soon as the picture appears, switch back to My Carplay or close the ZEEHO app."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先在 CarWithin 点“启动本机 CarPlay”。若仪表没出画，保持 CarWithin 运行，再去极核 APP 打开仪表投屏导航。仪表出画后立刻切回或划掉极核 APP。"
+            "value" : "先在 My Carplay 点“启动本机 CarPlay”。若仪表没出画，保持 My Carplay 运行，再去极核 APP 打开仪表投屏导航。仪表出画后立刻切回或划掉极核 APP。"
           }
         }
       }
     },
-    "先在 CarWithin 点“启动本机 CarPlay”。若仪表没出画，保持 CarWithin 运行，再去极核 APP 打开仪表投屏导航。仪表出画后立刻切回或划掉极核 APP。声音由 iPhone 或蓝牙输出。" : {
+    "先在 My Carplay 点“启动本机 CarPlay”。若仪表没出画，保持 My Carplay 运行，再去极核 APP 打开仪表投屏导航。仪表出画后立刻切回或划掉极核 APP。声音由 iPhone 或蓝牙输出。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start local CarPlay in CarWithin first. If the dashboard has no picture, keep CarWithin running and enable dashboard navigation casting in the ZEEHO app. As soon as the picture appears, switch back to CarWithin or close the ZEEHO app. Audio plays on the iPhone or Bluetooth."
+            "value" : "Start local CarPlay in My Carplay first. If the dashboard has no picture, keep My Carplay running and enable dashboard navigation casting in the ZEEHO app. As soon as the picture appears, switch back to My Carplay or close the ZEEHO app. Audio plays on the iPhone or Bluetooth."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先在 CarWithin 点“启动本机 CarPlay”。若仪表没出画，保持 CarWithin 运行，再去极核 APP 打开仪表投屏导航。仪表出画后立刻切回或划掉极核 APP。声音由 iPhone 或蓝牙输出。"
+            "value" : "先在 My Carplay 点“启动本机 CarPlay”。若仪表没出画，保持 My Carplay 运行，再去极核 APP 打开仪表投屏导航。仪表出画后立刻切回或划掉极核 APP。声音由 iPhone 或蓝牙输出。"
           }
         }
       }
@@ -5944,19 +5944,19 @@
         }
       }
     },
-    "先在系统设置连接 Wi-Fi，再在 CarWithin 选择对应预设。" : {
+    "先在系统设置连接 Wi-Fi，再在 My Carplay 选择对应预设。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connect to Wi-Fi in system Settings first, then select the matching preset in CarWithin."
+            "value" : "Connect to Wi-Fi in system Settings first, then select the matching preset in My Carplay."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先在系统设置连接 Wi-Fi，再在 CarWithin 选择对应预设。"
+            "value" : "先在系统设置连接 Wi-Fi，再在 My Carplay 选择对应预设。"
           }
         }
       }
@@ -6793,19 +6793,19 @@
         }
       }
     },
-    "加入仪表 Wi-Fi 后启动 CarPlay，CarWithin 将尝试连接所选车辆并开启仪表导航。失败时可选择“不自动连接”，按原方式使用九号出行。" : {
+    "加入仪表 Wi-Fi 后启动 CarPlay，My Carplay 将尝试连接所选车辆并开启仪表导航。失败时可选择“不自动连接”，按原方式使用九号出行。" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Join the dashboard Wi-Fi and start CarPlay. CarWithin will try to authenticate the selected vehicle and enable dashboard navigation. If this fails, select Do not connect automatically and use the Ninebot app as before."
+            "value" : "Join the dashboard Wi-Fi and start CarPlay. My Carplay will try to authenticate the selected vehicle and enable dashboard navigation. If this fails, select Do not connect automatically and use the Ninebot app as before."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "加入仪表 Wi-Fi 后启动 CarPlay，CarWithin 将尝试连接所选车辆并开启仪表导航。失败时可选择“不自动连接”，按原方式使用九号出行。"
+            "value" : "加入仪表 Wi-Fi 后启动 CarPlay，My Carplay 将尝试连接所选车辆并开启仪表导航。失败时可选择“不自动连接”，按原方式使用九号出行。"
           }
         }
       }
@@ -8386,19 +8386,19 @@
         }
       }
     },
-    "启动时先用勾选的屏幕或最近一次设置。第一个网页接管后，窗口尺寸变化会在 CarWithin 回到前台时应用。更大的窗口按最高分辨率等比缩小。" : {
+    "启动时先用勾选的屏幕或最近一次设置。第一个网页接管后，窗口尺寸变化会在 My Carplay 回到前台时应用。更大的窗口按最高分辨率等比缩小。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Startup uses the selected display or the most recent settings. After the first browser takes control, window size changes are applied when CarWithin returns to the foreground. Larger windows are scaled proportionally to fit the maximum resolution."
+            "value" : "Startup uses the selected display or the most recent settings. After the first browser takes control, window size changes are applied when My Carplay returns to the foreground. Larger windows are scaled proportionally to fit the maximum resolution."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "启动时先用勾选的屏幕或最近一次设置。第一个网页接管后，窗口尺寸变化会在 CarWithin 回到前台时应用。更大的窗口按最高分辨率等比缩小。"
+            "value" : "启动时先用勾选的屏幕或最近一次设置。第一个网页接管后，窗口尺寸变化会在 My Carplay 回到前台时应用。更大的窗口按最高分辨率等比缩小。"
           }
         }
       }
@@ -8486,36 +8486,36 @@
         }
       }
     },
-    "回到 CarWithin 后重启：{1}" : {
+    "回到 My Carplay 后重启：{1}" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restart after returning to CarWithin: {1}"
+            "value" : "Restart after returning to My Carplay: {1}"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "回到 CarWithin 后重启：{1}"
+            "value" : "回到 My Carplay 后重启：{1}"
           }
         }
       }
     },
-    "回到 CarWithin，在「Wi-Fi 预设」选择刚连的网络。第一次用，在「Wi-Fi 与网络」添加。" : {
+    "回到 My Carplay，在「Wi-Fi 预设」选择刚连的网络。第一次用，在「Wi-Fi 与网络」添加。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Return to CarWithin and select the network you just joined under “Wi-Fi Presets”. For first-time use, add it under “Wi-Fi & Network”."
+            "value" : "Return to My Carplay and select the network you just joined under “Wi-Fi Presets”. For first-time use, add it under “Wi-Fi & Network”."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "回到 CarWithin，在「Wi-Fi 预设」选择刚连的网络。第一次用，在「Wi-Fi 与网络」添加。"
+            "value" : "回到 My Carplay，在「Wi-Fi 预设」选择刚连的网络。第一次用，在「Wi-Fi 与网络」添加。"
           }
         }
       }
@@ -8673,36 +8673,36 @@
         }
       }
     },
-    "在 CarPlay 中点按了 CarWithin 车辆按钮" : {
+    "在 CarPlay 中点按了 My Carplay 车辆按钮" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The CarWithin vehicle button was tapped in CarPlay"
+            "value" : "The My Carplay vehicle button was tapped in CarPlay"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 CarPlay 中点按了 CarWithin 车辆按钮"
+            "value" : "在 CarPlay 中点按了 My Carplay 车辆按钮"
           }
         }
       }
     },
-    "在 CarWithin 的日志中核对根证书 SHA-256" : {
+    "在 My Carplay 的日志中核对根证书 SHA-256" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verify the root certificate’s SHA-256 fingerprint in the CarWithin logs"
+            "value" : "Verify the root certificate’s SHA-256 fingerprint in the My Carplay logs"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 CarWithin 的日志中核对根证书 SHA-256"
+            "value" : "在 My Carplay 的日志中核对根证书 SHA-256"
           }
         }
       }
@@ -9581,13 +9581,13 @@
         }
       }
     },
-    "对于需要打开九号出行才能投屏的车辆，可尝试在 CarWithin「车辆配对」中扫描并建立本机配对，选择该车辆后启动本机 CarPlay。CarWithin 会尝试代替九号出行连接车辆并发起仪表导航；这是实验性功能，不保证所有车型可用。失败时选择“不自动连接”，按原方式使用九号出行。" : {
+    "对于需要打开九号出行才能投屏的车辆，可尝试在 My Carplay「车辆配对」中扫描并建立本机配对，选择该车辆后启动本机 CarPlay。My Carplay 会尝试代替九号出行连接车辆并发起仪表导航；这是实验性功能，不保证所有车型可用。失败时选择“不自动连接”，按原方式使用九号出行。" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "For vehicles that need the Ninebot app to start projection, try scanning and pairing in CarWithin’s Vehicle Pairing, select the vehicle, then start local CarPlay. CarWithin attempts to connect and start display navigation instead of the Ninebot app. This is experimental and may not work on every model. If it fails, select Do Not Auto-Connect and use the Ninebot app as before."
+            "value" : "For vehicles that need the Ninebot app to start projection, try scanning and pairing in My Carplay’s Vehicle Pairing, select the vehicle, then start local CarPlay. My Carplay attempts to connect and start display navigation instead of the Ninebot app. This is experimental and may not work on every model. If it fails, select Do Not Auto-Connect and use the Ninebot app as before."
           }
         }
       }
@@ -10589,19 +10589,19 @@
         }
       }
     },
-    "已连接 CarWithin，正在等待关键帧" : {
+    "已连接 My Carplay，正在等待关键帧" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connected to CarWithin; Waiting for a Keyframe"
+            "value" : "Connected to My Carplay; Waiting for a Keyframe"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已连接 CarWithin，正在等待关键帧"
+            "value" : "已连接 My Carplay，正在等待关键帧"
           }
         }
       }
@@ -11607,13 +11607,13 @@
         }
       }
     },
-    "按九号出行方式启动的车辆，需要保留九号出行后台；使用 CarWithin 车辆配对发起导航时，能否完全替代仍待对应车型实测。切换 App 前请打开「锁屏与后台继续运行」。" : {
+    "按九号出行方式启动的车辆，需要保留九号出行后台；使用 My Carplay 车辆配对发起导航时，能否完全替代仍待对应车型实测。切换 App 前请打开「锁屏与后台继续运行」。" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When starting projection through the Ninebot app, keep it in the background. Whether CarWithin pairing can fully replace it still needs testing on each model. Enable lock-screen and background operation before switching apps."
+            "value" : "When starting projection through the Ninebot app, keep it in the background. Whether My Carplay pairing can fully replace it still needs testing on each model. Enable lock-screen and background operation before switching apps."
           }
         }
       }
@@ -13727,7 +13727,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Allow Bluetooth access for CarWithin in iOS Settings."
+            "value" : "Allow Bluetooth access for My Carplay in iOS Settings."
           }
         },
         "zh-Hans" : {
@@ -15562,12 +15562,12 @@
         }
       }
     },
-    "此车型尚未通过 CarWithin 实车验证。先让 iPhone 加入仪表 Wi-Fi，启动仪表互联页面，再在这里启动 CarPlay。声音沿用 iPhone 或蓝牙。" : {
+    "此车型尚未通过 My Carplay 实车验证。先让 iPhone 加入仪表 Wi-Fi，启动仪表互联页面，再在这里启动 CarPlay。声音沿用 iPhone 或蓝牙。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This model has not been road-tested with CarWithin. Join its Wi-Fi, open its connection screen, then start CarPlay here. Audio stays on iPhone or Bluetooth."
+            "value" : "This model has not been road-tested with My Carplay. Join its Wi-Fi, open its connection screen, then start CarPlay here. Audio stays on iPhone or Bluetooth."
           }
         }
       }
@@ -15622,19 +15622,19 @@
         }
       }
     },
-    "没有画面时，保持 CarWithin 运行，再到九号出行开启投屏导航。仪表出画后，可尝试从多任务界面划掉九号出行；若仪表随之退出投屏，则该型号需要保留官方会话。" : {
+    "没有画面时，保持 My Carplay 运行，再到九号出行开启投屏导航。仪表出画后，可尝试从多任务界面划掉九号出行；若仪表随之退出投屏，则该型号需要保留官方会话。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If no picture appears, keep CarWithin running, then enable navigation casting in the Ninebot app. Once the dashboard shows a picture, try closing the Ninebot app from the app switcher. If casting stops, that model requires the official app session to remain running."
+            "value" : "If no picture appears, keep My Carplay running, then enable navigation casting in the Ninebot app. Once the dashboard shows a picture, try closing the Ninebot app from the app switcher. If casting stops, that model requires the official app session to remain running."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有画面时，保持 CarWithin 运行，再到九号出行开启投屏导航。仪表出画后，可尝试从多任务界面划掉九号出行；若仪表随之退出投屏，则该型号需要保留官方会话。"
+            "value" : "没有画面时，保持 My Carplay 运行，再到九号出行开启投屏导航。仪表出画后，可尝试从多任务界面划掉九号出行；若仪表随之退出投屏，则该型号需要保留官方会话。"
           }
         }
       }
@@ -18019,19 +18019,19 @@
         }
       }
     },
-    "若提示 UDP 5012 被占用，先停止 CarWithin，退出九号出行投屏导航及其他投屏 App，再按上面的顺序重试。" : {
+    "若提示 UDP 5012 被占用，先停止 My Carplay，退出九号出行投屏导航及其他投屏 App，再按上面的顺序重试。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If UDP 5012 is in use, stop CarWithin, exit navigation projection in the Ninebot app, and close other screen projection apps. Then retry in the order above."
+            "value" : "If UDP 5012 is in use, stop My Carplay, exit navigation projection in the Ninebot app, and close other screen projection apps. Then retry in the order above."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "若提示 UDP 5012 被占用，先停止 CarWithin，退出九号出行投屏导航及其他投屏 App，再按上面的顺序重试。"
+            "value" : "若提示 UDP 5012 被占用，先停止 My Carplay，退出九号出行投屏导航及其他投屏 App，再按上面的顺序重试。"
           }
         }
       }
@@ -18824,19 +18824,19 @@
         }
       }
     },
-    "让 iPhone 加入仪表 Wi-Fi。配对并选择车辆后，CarWithin 会在启动投屏时自动开启仪表导航。" : {
+    "让 iPhone 加入仪表 Wi-Fi。配对并选择车辆后，My Carplay 会在启动投屏时自动开启仪表导航。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Join the dashboard Wi-Fi. Once you pair and select a vehicle, CarWithin starts dashboard navigation when you start casting."
+            "value" : "Join the dashboard Wi-Fi. Once you pair and select a vehicle, My Carplay starts dashboard navigation when you start casting."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "让 iPhone 加入仪表 Wi-Fi。配对并选择车辆后，CarWithin 会在启动投屏时自动开启仪表导航。"
+            "value" : "让 iPhone 加入仪表 Wi-Fi。配对并选择车辆后，My Carplay 会在启动投屏时自动开启仪表导航。"
           }
         }
       }
@@ -19408,18 +19408,18 @@
         }
       }
     },
-    "请在系统设置中允许 CarWithin 添加照片，然后重试。" : {
+    "请在系统设置中允许 My Carplay 添加照片，然后重试。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Allow CarWithin to add photos in Settings, then try again."
+            "value" : "Allow My Carplay to add photos in Settings, then try again."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在系统设置中允许 CarWithin 添加照片，然后重试。"
+            "value" : "请在系统设置中允许 My Carplay 添加照片，然后重试。"
           }
         }
       }
@@ -19475,12 +19475,12 @@
         }
       }
     },
-    "请开启蓝牙并允许 CarWithin 使用蓝牙。" : {
+    "请开启蓝牙并允许 My Carplay 使用蓝牙。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turn on Bluetooth and allow CarWithin to use it."
+            "value" : "Turn on Bluetooth and allow My Carplay to use it."
           }
         }
       }
@@ -20327,19 +20327,19 @@
         }
       }
     },
-    "路由器、车机 Wi-Fi 或另一台手机的热点都可以。有网、没网都能投屏。运行 CarWithin 的 iPhone 需要实际加入 Wi-Fi，自己开热点不能代替这一步。" : {
+    "路由器、车机 Wi-Fi 或另一台手机的热点都可以。有网、没网都能投屏。运行 My Carplay 的 iPhone 需要实际加入 Wi-Fi，自己开热点不能代替这一步。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use a router, the head unit’s Wi-Fi, or another phone’s hotspot. Screen projection works with or without internet access. The iPhone running CarWithin must join a Wi-Fi network; turning on its own Personal Hotspot does not replace this step."
+            "value" : "Use a router, the head unit’s Wi-Fi, or another phone’s hotspot. Screen projection works with or without internet access. The iPhone running My Carplay must join a Wi-Fi network; turning on its own Personal Hotspot does not replace this step."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "路由器、车机 Wi-Fi 或另一台手机的热点都可以。有网、没网都能投屏。运行 CarWithin 的 iPhone 需要实际加入 Wi-Fi，自己开热点不能代替这一步。"
+            "value" : "路由器、车机 Wi-Fi 或另一台手机的热点都可以。有网、没网都能投屏。运行 My Carplay 的 iPhone 需要实际加入 Wi-Fi，自己开热点不能代替这一步。"
           }
         }
       }
@@ -21593,19 +21593,19 @@
         }
       }
     },
-    "配置 CarWithin HTTPS" : {
+    "配置 My Carplay HTTPS" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Set Up CarWithin HTTPS"
+            "value" : "Set Up My Carplay HTTPS"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "配置 CarWithin HTTPS"
+            "value" : "配置 My Carplay HTTPS"
           }
         }
       }
@@ -21739,19 +21739,19 @@
         }
       }
     },
-    "锁屏前，请在 iPhone「设置 › 通用 › CarPlay › CarWithin」中打开「锁定时允许 CarPlay」。后台运行会增加耗电。画中画仅显示实时画面。离开 App 时自动开启需打开 iPhone「设置 › 通用 › 画中画」中的自动选项。" : {
+    "锁屏前，请在 iPhone「设置 › 通用 › CarPlay › My Carplay」中打开「锁定时允许 CarPlay」。后台运行会增加耗电。画中画仅显示实时画面。离开 App 时自动开启需打开 iPhone「设置 › 通用 › 画中画」中的自动选项。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Before locking the iPhone, enable “Allow CarPlay While Locked” in Settings › General › CarPlay › CarWithin. Running in the background uses more battery. Picture in Picture shows live video only. To start it automatically when leaving the app, enable “Start PiP Automatically” in Settings › General › Picture in Picture."
+            "value" : "Before locking the iPhone, enable “Allow CarPlay While Locked” in Settings › General › CarPlay › My Carplay. Running in the background uses more battery. Picture in Picture shows live video only. To start it automatically when leaving the app, enable “Start PiP Automatically” in Settings › General › Picture in Picture."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "锁屏前，请在 iPhone「设置 › 通用 › CarPlay › CarWithin」中打开「锁定时允许 CarPlay」。后台运行会增加耗电。画中画仅显示实时画面。离开 App 时自动开启需打开 iPhone「设置 › 通用 › 画中画」中的自动选项。"
+            "value" : "锁屏前，请在 iPhone「设置 › 通用 › CarPlay › My Carplay」中打开「锁定时允许 CarPlay」。后台运行会增加耗电。画中画仅显示实时画面。离开 App 时自动开启需打开 iPhone「设置 › 通用 › 画中画」中的自动选项。"
           }
         }
       }

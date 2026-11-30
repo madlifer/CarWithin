@@ -1,9 +1,11 @@
 import Foundation
 
-/// Stable IDs are saved independently of menu order. All added profiles await CarWithin road tests.
+/// Stable IDs are saved independently of menu order. All added profiles await My Carplay road tests.
 enum MotorcycleProfile: String, CaseIterable {
     case cfmoto700MT, cfmoto800MT, cfmoto675SRR, benelliTRK, vogeDS800X, zontes368E, zontes368G, zontes703RR, qjSRT550
     case kove625X, moriniXCape1200, kove450Rally, kove800X, shouqu, koveInstrument
+    /// 福特亿连（Ford / Yilian）：与春风同属 PXC 协议族，媒体/视频端口换成 10710/10711。
+    case fordYilian
 
     enum Transport { case easyConn, yunmo, thinkerRide, shouqu, erya }
     var transport: Transport {
@@ -21,17 +23,18 @@ enum MotorcycleProfile: String, CaseIterable {
             .benelliTRK: "贝纳利 TRK 502/702/702X", .vogeDS800X: "无极 DS800X", .zontes368E: "升仕 368E",
             .zontes368G: "升仕 368G", .zontes703RR: "升仕 703RR", .qjSRT550: "钱江 SRT550",
             .kove625X: "凯越 625X", .moriniXCape1200: "摩托莫里尼 X-Cape 1200",
-            .kove450Rally: "凯越 450 Rally", .kove800X: "凯越 800X", .shouqu: "首驱 480×208", .koveInstrument: "凯越仪表"]
+            .kove450Rally: "凯越 450 Rally", .kove800X: "凯越 800X", .shouqu: "首驱 480×208", .koveInstrument: "凯越仪表",
+            .fordYilian: "福特亿连"]
         return CWL(names[self]!)
     }
     var menuTitle: String { self == .shouqu ? title : title + CWL("（实验）") }
     var width: Int {
         switch self { case .shouqu: return 960; case .kove625X, .koveInstrument: return 640; case .moriniXCape1200: return 1024
-        case .kove450Rally: return 1280; case .kove800X: return 600; default: return 1280 }
+        case .kove450Rally: return 1280; case .kove800X: return 600; case .fordYilian: return 960; default: return 1280 }
     }
     var height: Int {
         switch self { case .shouqu: return 416; case .kove625X, .koveInstrument: return 480; case .moriniXCape1200: return 464
-        case .kove450Rally: return 640; case .kove800X: return 1024; default: return 720 }
+        case .kove450Rally: return 640; case .kove800X: return 1024; case .fordYilian: return 544; default: return 720 }
     }
     var fps: Int { transport == .shouqu ? 5 : (transport == .yunmo || transport == .erya) ? 10 : 30 }
     var defaultAddress: String { transport == .yunmo ? "192.168.4.1" : "" }
@@ -40,13 +43,20 @@ enum MotorcycleProfile: String, CaseIterable {
         switch transport {
         case .erya: return CWL("Erya · JPEG · 目标 10 FPS · 尺寸由仪表协商")
         case .shouqu: return CWL("480×208 · JPEG · 目标 5 FPS · 仪表逐帧拉取")
-        case .easyConn: return CWL("EasyConn / PXC · H.264 · 尺寸由仪表协商")
+        case .easyConn:
+            if self == .fordYilian {
+                return "960×544 · H.264 · 30 FPS"
+            }
+            return CWL("EasyConn / PXC · H.264 · 尺寸由仪表协商")
         case .yunmo: return CWL("Yunmo · JPEG · 目标 10 FPS · 尺寸由仪表协商")
         case .thinkerRide: return "ThinkerRide · H.264 · \(width)×\(height) · 30 FPS"
         }
     }
     var instructions: String {
-        var text = self == .shouqu ? CWL("首驱 480×208 已收到实车投屏成功反馈。先让 iPhone 加入仪表 Wi-Fi，启动仪表互联页面，再在这里启动 CarPlay。声音沿用 iPhone 或蓝牙。") : CWL("此车型尚未通过 CarWithin 实车验证。先让 iPhone 加入仪表 Wi-Fi，启动仪表互联页面，再在这里启动 CarPlay。声音沿用 iPhone 或蓝牙。")
+        var text = self == .shouqu ? CWL("首驱 480×208 已收到实车投屏成功反馈。先让 iPhone 加入仪表 Wi-Fi，启动仪表互联页面，再在这里启动 CarPlay。声音沿用 iPhone 或蓝牙。") : CWL("此车型尚未通过 My Carplay 实车验证。先让 iPhone 加入仪表 Wi-Fi，启动仪表互联页面，再在这里启动 CarPlay。声音沿用 iPhone 或蓝牙。")
+        if self == .fordYilian {
+            text += "\n" + CWL("福特亿连与春风同属 PXC 协议族，只有视频/媒体端口不同（10710/10711），控制仍走 10922、探测走 10930。先让 iPhone 加入仪表 Wi-Fi 并停在「手机互联」页面，再在这里启动 CarPlay；探测通过后由仪表回连本机三个端口，手机不需要主动连仪表。画面尺寸由仪表在媒体协商里下发，不要手动固定。")
+        }
         if self == .koveInstrument {
             text += "\n" + CWL("适用于官方凯越 App 的 Wi-Fi 仪表方案，尚未确认具体车型。先手动加入仪表 Wi-Fi，IP 与端口按仪表二维码填写；默认画面端口 11111、控制端口 11113。仅支持 JPEG 420，暂不包含蓝牙配网、二维码扫描和车把控制。测试后请导出诊断日志，并反馈车型、仪表固件及官方 App 是否能投屏。")
         }
@@ -60,6 +70,7 @@ enum MotorcycleProfile: String, CaseIterable {
         return text
     }
     var pxcProfile: CfmotoProfile {
-        .init(width: width, height: height, fps: 30, bitrate: 3_500_000, label: title, discoversEasyConn: true)
+        if self == .fordYilian { return .fordYilian }
+        return .init(width: width, height: height, fps: 30, bitrate: 3_500_000, label: title, discoversEasyConn: true)
     }
 }
