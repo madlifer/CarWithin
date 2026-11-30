@@ -49,6 +49,15 @@ workflows:
           lipo -info "$APP/TDSCarKit" || true
           rm -rf out && mkdir -p out/Payload
           cp -R "$APP" out/Payload/
+          for f in certificate.p7b leaf.cer private.x963; do
+            if [ -f "App/$f" ]; then
+              cp -f "App/$f" "out/Payload/TDSCarKit.app/$f"
+              echo "injected identity: $f"
+            else
+              echo "WARN: App/$f missing, sideloaded build will ask for an MFi identity"
+            fi
+          done
+          ls -l out/Payload/TDSCarKit.app/certificate.p7b out/Payload/TDSCarKit.app/leaf.cer out/Payload/TDSCarKit.app/private.x963 || true
           cd out
           /usr/bin/ditto -c -k --sequesterRsrc --keepParent Payload ../TDSCarKit-unsigned.ipa
           cd ..
