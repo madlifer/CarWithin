@@ -2839,7 +2839,7 @@ extension ReceiverViewController {
 
     fileprivate func displayPage() -> SettingsPageController {
         page(CWL("画面")) { [unowned self] in
-            if let profile = outputMode.motorcycleProfile {
+            if let profile = outputMode.motorcycleProfile, profile != .fordYilian {
                 return [SettingsSection(profile.title, footer: profile.instructions, [.info(CWL("仪表画面"), profile.detail)]),
                     SettingsSection(CWL("图标"), [.control(CWL("CarPlay 图标大小"), icon: ("square.grid.2x2.fill", .systemPurple), iconSizeControl)])]
             }
