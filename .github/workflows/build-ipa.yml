@@ -23,7 +23,12 @@ permissions:
 
 jobs:
   ipa:
-    runs-on: macos-15
+    # macos-15 池经常排满（实测排队 15 分钟后被取消），同时排两个池提高命中率。
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-13]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -89,12 +94,12 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TDSCarKit-unsigned-ipa
+          name: TDSCarKit-unsigned-ipa-${{ matrix.os }}
           path: artifacts/
           if-no-files-found: error
 
       - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') && matrix.os == 'macos-14'
         uses: softprops/action-gh-release@v2
         with:
           files: artifacts/TDSCarKit-unsigned.ipa
