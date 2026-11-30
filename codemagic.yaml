@@ -1,0 +1,60 @@
+workflows:
+  ios-unsigned-ipa:
+    name: TDSCarKit unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+      vars:
+        BUNDLE_ID: com.hanlinzhou.SameDeviceCarPlayPoC
+        CONFIG: Release
+    scripts:
+      - name: Show toolchain
+        script: |
+          set -e
+          xcodebuild -version
+          python3 --version
+          sw_vers
+
+      - name: Generate Xcode project
+        script: |
+          set -e
+          export TDS_BUNDLE_IDENTIFIER="$BUNDLE_ID"
+          python3 Tools/generate_project.py
+          ls -la TDSCarKit.xcodeproj
+
+      - name: Archive without signing
+        script: |
+          set -e
+          xcodebuild archive \
+            -project TDSCarKit.xcodeproj \
+            -scheme TDSCarKit \
+            -configuration "$CONFIG" \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/TDSCarKit.xcarchive \
+            -derivedDataPath build/dd \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            ONLY_ACTIVE_ARCH=NO
+
+      - name: Assemble IPA
+        script: |
+          set -e
+          APP="build/TDSCarKit.xcarchive/Products/Applications/TDSCarKit.app"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist"
+          lipo -info "$APP/TDSCarKit" || true
+          rm -rf out && mkdir -p out/Payload
+          cp -R "$APP" out/Payload/
+          cd out
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent Payload ../TDSCarKit-unsigned.ipa
+          cd ..
+          ls -l TDSCarKit-unsigned.ipa
+
+    artifacts:
+      - TDSCarKit-unsigned.ipa
+      - build/TDSCarKit.xcarchive
+      - build/dd/Logs/Build/*.xcactivitylog
