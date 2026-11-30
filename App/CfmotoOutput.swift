@@ -20,8 +20,33 @@ struct CfmotoProfile: Equatable {
 
     var discoversEasyConn = false
 
+    /// PXC 端口方案。春风用 `.standard`（10920/10921/10922/10930）；
+    /// 福特亿连同协议族但媒体/视频换到 10710/10711。
+    var ports: PxcConnection.PortPlan = .standard
+
+    /// 圆角输出。样本用 `CIRoundedRectangleGenerator` 生成遮罩、再由
+    /// `CIBlendWithAlphaMask` 与黑底混合，对应界面上的「福特圆角输出 · 等比例适配」。
+    /// 只有福特亿连开启，春风保持直角。
+    var roundedCorners = false
+
+    /// 圆角半径（像素）。按短边 4.5% 取值，960×544 下约 24.5。
+    var cornerRadius: CGFloat = 24
+
     static let fiveInch = CfmotoProfile(width: 800, height: 386, fps: 25, bitrate: 2_500_000, label: "春风 5 寸")
     static let sixInch = CfmotoProfile(width: 1024, height: 515, fps: 30, bitrate: 4_500_000, label: "春风 6.2 寸")
+
+    /// 福特亿连（Ford / Yilian）。
+    ///
+    /// 卡片副标题在样本里是固定串 `960×544 · H.264 · 30 FPS`，故 960×544 是设定值；
+    /// 媒体协商若下发真实宽高，`fittedImage` 会按新尺寸重建缓冲，这里只是初值。
+    /// 圆角由 `roundedCorners` 打开，对应「福特圆角输出 · 等比例适配」。
+    static let fordYilian: CfmotoProfile = {
+        var profile = CfmotoProfile(width: 960, height: 544, fps: 30, bitrate: 4_000_000,
+                                    label: "福特亿连", ports: .yilian)
+        profile.roundedCorners = true
+        profile.cornerRadius = min(CGFloat(profile.width), CGFloat(profile.height)) * 0.045
+        return profile
+    }()
 
     var encodeWidth: Int { width - width % 2 }
     var encodeHeight: Int { height % 2 == 0 ? height : height + 1 }
@@ -43,9 +68,13 @@ struct CfmotoProfile: Equatable {
 final class CfmotoOutput {
     private let queue: DispatchQueue
     private var session: Session?
+    /// 会话未启动时 append 原本走可选链静默丢弃，这里保留日志回调用于节流提示。
+    private let noticeLock = NSLock()
+    private var lastLog: ((String) -> Void)?
+    private var lastMissingSessionNotice: TimeInterval = 0
 
     init(name: String = "cfmoto") {
-        queue = DispatchQueue(label: "CarWithin.\(name)", qos: .userInitiated)
+        queue = DispatchQueue(label: "My Carplay.\(name)", qos: .userInitiated)
     }
 
     deinit { stop() }
@@ -58,12 +87,30 @@ final class CfmotoOutput {
                            phone: phone, profile: profile,
                            onState: onState, onLog: onLog, requestKeyframe: requestKeyframe, onGiveUp: onGiveUp)
         session = next
+        lastLog = onLog
         next.start()
     }
 
     func append(_ data: Data, codec: VideoCodec, keyframe: Bool) {
         guard codec == .h264 else { return }
-        session?.append(data, keyframe: keyframe)
+        guard let session else {
+            noticeMissingSession()
+            return
+        }
+        session.append(data, keyframe: keyframe)
+    }
+
+    /// 输出端未 start() 或已 stop() 时帧被静默丢弃。
+    /// 「PXC 通道已通却没有首帧」在日志里将完全无从判断，这里补一条节流提示。
+    private func noticeMissingSession() {
+        let now = ProcessInfo.processInfo.systemUptime
+        let shouldLog = noticeLock.withLock { () -> Bool in
+            guard now - lastMissingSessionNotice >= 10 else { return false }
+            lastMissingSessionNotice = now
+            return true
+        }
+        guard shouldLog, let lastLog else { return }
+        lastLog("视频会话未启动，CarPlay 帧已丢弃：输出端尚未 start() 或已 stop()")
     }
 
     func stop() {
@@ -87,6 +134,7 @@ final class CfmotoOutput {
         private var skipping = false
         private var decoded: CVPixelBuffer?
         private var decodeError: Error?
+        private var lastIDRNotice: TimeInterval = 0
         private var encoded: Result<H264EncodedFrame, Error>?
 
         private let localAddress: String
@@ -138,7 +186,9 @@ final class CfmotoOutput {
                 let maxReconnectDuration: TimeInterval = 180
                 while active {
                     let conn = PxcConnection(localIP: localAddress, targetIP: targetAddress,
-                                             phone: phone, dashboard: profile.label, discoversEasyConn: profile.discoversEasyConn, log: onLog)
+                                             phone: phone, dashboard: profile.label,
+                                             discoversEasyConn: profile.discoversEasyConn,
+                                             ports: profile.ports, log: onLog)
                     guard installConnection(conn) else { break }
                     do {
                         try conn.start()
@@ -159,10 +209,25 @@ final class CfmotoOutput {
                         report("仪表已连接，等待 CarPlay 画面…")
                         var first = true
                         var nextFrame = ProcessInfo.processInfo.systemUptime
+                        // 视频通道通了却一帧不来时，这个循环原本没有尽头也没有日志，
+                        // 现场只能看到「仪表已连接」后彻底安静。按样本措辞补一条 8 秒提示。
+                        var waitingForPictureSince = ProcessInfo.processInfo.systemUptime
+                        var noticedNoPicture = false
                         while active {
                             try conn.checkHealth()
                             let ready = queue.sync { latest != nil }
-                            if !ready { Thread.sleep(forTimeInterval: 0.05); continue }
+                            if !ready {
+                                if !noticedNoPicture,
+                                   ProcessInfo.processInfo.systemUptime - waitingForPictureSince >= 8 {
+                                    noticedNoPicture = true
+                                    report("已接入视频通道，未发送首帧。请确认 iPhone 内的 CarPlay 画面已出现。")
+                                    onLog("\(profile.label)视频通道 8 秒内没有可发送画面：解码器仍未产出像素")
+                                }
+                                Thread.sleep(forTimeInterval: 0.05)
+                                continue
+                            }
+                            waitingForPictureSince = ProcessInfo.processInfo.systemUptime
+                            noticedNoPicture = false
                             let remaining = nextFrame - ProcessInfo.processInfo.systemUptime
                             if remaining > 0 { Thread.sleep(forTimeInterval: min(remaining, 0.04)); continue }
                             try conn.waitForH264Request()
@@ -298,6 +363,23 @@ final class CfmotoOutput {
             }
         }
 
+        /// waitingForIDR 期间每一帧都被丢弃且不留日志，是「通道已通、首帧发不出」的隐蔽原因。
+        /// 每 5 秒最多提示一次，并指出缺的是哪一项。
+        private func noteWaitingForIDR(parametersComplete: Bool, keyframe: Bool, unitCount: Int) {
+            let now = ProcessInfo.processInfo.systemUptime
+            let shouldLog = lock.withLock { () -> Bool in
+                guard now - lastIDRNotice >= 5 else { return false }
+                lastIDRNotice = now
+                return true
+            }
+            guard shouldLog else { return }
+            var missing: [String] = []
+            if !parametersComplete { missing.append("SPS/PPS 未齐") }
+            if !keyframe { missing.append("本帧不是关键帧") }
+            if unitCount == 0 { missing.append("没有可解码 NAL") }
+            onLog("等待首个 IDR 才建解码器：\(missing.joined(separator: "，"))")
+        }
+
         private func decode(_ data: Data, keyframe: Bool) {
             autoreleasepool {
                 do {
@@ -308,7 +390,11 @@ final class CfmotoOutput {
                         } else { picture.append(unit) }
                     }
                     if waitingForIDR {
-                        guard parameters.isComplete, keyframe, !picture.isEmpty else { return }
+                        guard parameters.isComplete, keyframe, !picture.isEmpty else {
+                            noteWaitingForIDR(parametersComplete: parameters.isComplete,
+                                              keyframe: keyframe, unitCount: picture.count)
+                            return
+                        }
                         guard ProcessInfo.processInfo.systemUptime - lastCodecFailure >= 0.5 else {
                             requestKeyframe()
                             return
@@ -406,14 +492,40 @@ final class CfmotoOutput {
                 translationX: (CGFloat(width) - scaled.extent.width) / 2,
                 y: (CGFloat(height) - scaled.extent.height) / 2))
             let bounds = CGRect(x: 0, y: 0, width: width, height: height)
-            compositor.render(positioned.composited(over: CIImage(color: .black)).cropped(to: bounds),
-                              to: buffer, bounds: bounds, colorSpace: CGColorSpaceCreateDeviceRGB())
+            var output = positioned.composited(over: CIImage(color: .black)).cropped(to: bounds)
+            if profile.roundedCorners, let mask = roundedMask(bounds: bounds),
+               let blended = CIFilter(name: "CIBlendWithAlphaMask", parameters: [
+                   kCIInputImageKey: output,
+                   kCIInputMaskImageKey: mask,
+                   kCIInputBackgroundImageKey: CIImage(color: .black).cropped(to: bounds)
+               ])?.outputImage {
+                output = blended
+            }
+            compositor.render(output, to: buffer, bounds: bounds,
+                              colorSpace: CGColorSpaceCreateDeviceRGB())
             return buffer
+        }
+
+        /// 圆角遮罩（`CIRoundedRectangleGenerator`）。
+        /// 环境缺少该 filter 时返回 nil，调用方回落到直角输出，不阻断投屏。
+        private func roundedMask(bounds: CGRect) -> CIImage? {
+            guard let generator = CIFilter(name: "CIRoundedRectangleGenerator") else { return nil }
+            generator.setValue(CIVector(cgRect: bounds), forKey: "inputExtent")
+            generator.setValue(profile.cornerRadius, forKey: "inputRadius")
+            generator.setValue(CIColor.white, forKey: "inputColor")
+            return generator.outputImage
         }
 
         private func logCodecFailure(_ stage: String, _ error: Error) {
             let now = ProcessInfo.processInfo.systemUptime
-            if now - lastCodecFailure > 4 { onLog("\(profile.label)\(stage)恢复：\(error.localizedDescription)") }
+            if now - lastCodecFailure > 4 {
+                // 样本二进制里福特走独立措辞：「福特视频处理失败：」，其余车型沿用 label+阶段。
+                if profile.roundedCorners {
+                    onLog("福特视频处理失败：\(error.localizedDescription)")
+                } else {
+                    onLog("\(profile.label)\(stage)恢复：\(error.localizedDescription)")
+                }
+            }
             lastCodecFailure = now
         }
 

@@ -14,11 +14,24 @@ final class PxcConnection: @unchecked Sendable {
         let fps: Int
     }
 
-    private enum Port {
-        static let video: UInt16 = 10920
-        static let media: UInt16 = 10921
-        static let control: UInt16 = 10922
-        static let probe: UInt16 = 10930
+    /// 端口方案。
+    ///
+    /// 春风实测拓扑见类注释：视频 10920 / 媒体 10921 / 控制 10922 / 探测 10930。
+    /// 福特亿连（Ford / Yilian）与春风同属 PXC 协议族，帧格式、命令字、握手顺序、
+    /// 反连方向全部一致，只有视频与媒体两个端口不同（10710 / 10711）。
+    struct PortPlan: Equatable, Sendable {
+        let video: UInt16
+        let media: UInt16
+        let control: UInt16
+        let probe: UInt16
+
+        /// 春风 MotoPlay / EasyConn。
+        static let standard = PortPlan(video: 10920, media: 10921, control: 10922, probe: 10930)
+
+        /// 福特亿连：仅视频/媒体换口，控制与探测沿用。
+        /// 依据：TDSCarKit 的 sub_100089984 立即数 0x29D6(10710)/0x29D7(10711)
+        /// 与同一函数内的 PXC 命令字 0x10010/0x103E0/0x10690/0x70000000 并存。
+        static let yilian = PortPlan(video: 10710, media: 10711, control: 10922, probe: 10930)
     }
 
     private enum Command {
@@ -41,7 +54,8 @@ final class PxcConnection: @unchecked Sendable {
 
     private let localIP: String
     private var targetIP: String
-    private var probePort: UInt16 = Port.probe
+    private let ports: PortPlan
+    private var probePort: UInt16
     private var discoveryPackage: String?
     private let discoversEasyConn: Bool
     private let phone: TailingPhoneInfo
@@ -59,14 +73,19 @@ final class PxcConnection: @unchecked Sendable {
     private var configured = false
     private var mediaStarted = false
     private var frameRequested = false
+    /// 车机累计发来的 0x72 拉帧次数。只用于诊断「车机是否在要画面」。
+    private var frameRequestCount = 0
     private var negotiated = MediaSize(width: 800, height: 384, fps: 30)
     private var framesSent = 0
 
     init(localIP: String, targetIP: String, phone: TailingPhoneInfo, dashboard: String,
          identityProvider: @escaping () throws -> TailingIdentity = TailingIdentity.load,
          discoversEasyConn: Bool = false,
+         ports: PortPlan = .standard,
          log: @escaping (String) -> Void) {
         self.discoversEasyConn = discoversEasyConn
+        self.ports = ports
+        self.probePort = ports.probe
         self.localIP = localIP
         self.targetIP = targetIP
         self.phone = phone
@@ -131,7 +150,7 @@ final class PxcConnection: @unchecked Sendable {
         condition.lock(); identity = loaded; condition.unlock()
 
         var listeners: [(UInt16, TailingSocket)] = []
-        for port in [Port.control, Port.media, Port.video] {
+        for port in [ports.control, ports.media, ports.video] {
             let server = try tracked(TailingSocket.create())
             try server.listen(localIP: localIP, port: port)
             listeners.append((port, server))
@@ -139,7 +158,7 @@ final class PxcConnection: @unchecked Sendable {
         for (port, server) in listeners {
             DispatchQueue.global(qos: .userInitiated).async { [self] in accept(server, port: port) }
         }
-        log("\(dashboard) TCP 已监听 \(localIP):\(Port.control)/\(Port.media)/\(Port.video)，正在探测仪表")
+        log("\(dashboard) TCP 已监听 \(localIP):\(ports.control)/\(ports.media)/\(ports.video)，正在探测仪表")
 
         try probe()
 
@@ -148,6 +167,9 @@ final class PxcConnection: @unchecked Sendable {
         defer { condition.unlock() }
         while !closed && failure == nil && (huid == nil || !configured || !mediaStarted || video == nil) {
             if !condition.wait(until: deadline) {
+                // 三态（HUID 身份 / 0x10 媒体配置 / 0x40 开流 / 视频通道）合并成一个超时，
+                // 不打印快照就无法判断断在哪一步。
+                log("\(dashboard) 协商超时快照：HUID=\(huid == nil ? "未收到" : "已收到")，媒体配置=\(configured ? "已回 17" : "未收到 0x10")，开流=\(mediaStarted ? "已回 113" : "未收到 0x40")，视频通道=\(video == nil ? "未回连" : "已连接")，拉帧=\(frameRequestCount) 次")
                 throw TailingError.timeout("仪表未完成媒体协商，请确认仪表停在「手机互联」页面并退出官方投屏")
             }
         }
@@ -162,7 +184,7 @@ final class PxcConnection: @unchecked Sendable {
                 let socket = try TailingSocket.create()
                 defer { socket.close() }
                 try socket.connect(localIP: localIP, remoteIP: targetIP, port: probePort, timeout: 3)
-                let body = try TailingProtocol.json(["phoneType": "Android", "packageName": discoveryPackage ?? phone.package])
+                let body = try Self.probeBody(ports: ports, discoveryPackage: discoveryPackage, phone: phone)
                 try socket.write(TailingProtocol.control(Command.probe, payload: body))
                 let reply = try TailingProtocol.readControl { try socket.readExactly($0, timeout: 4) }
                 let text = String(data: reply.payload, encoding: .utf8) ?? ""
@@ -170,18 +192,42 @@ final class PxcConnection: @unchecked Sendable {
                 guard reply.command == Command.probeAck, try TailingProtocol.object(reply.payload)["status"] as? Bool == true else {
                     throw TailingError.protocolFailure("仪表拒绝了投屏探测：\(text)")
                 }
-                log("\(dashboard) 仪表同意投屏，正在等它回连 \(Port.control)/\(Port.media)/\(Port.video)")
+                log("\(dashboard) 仪表同意投屏，正在等它回连 \(ports.control)/\(ports.media)/\(ports.video)")
                 return
             } catch {
                 lastError = error
-                log("\(dashboard) 探测仪表\(targetIP):\(Port.probe) 第 \(attempt) 次失败：\(error.localizedDescription)")
+                log("\(dashboard) 探测仪表\(targetIP):\(probePort) 第 \(attempt) 次失败：\(error.localizedDescription)")
                 if let tailing = error as? TailingError, case .system(_, let code) = tailing, code == EPERM {
-                    log("系统拒绝访问局域网（EPERM）。请到 iPhone「设置 → 隐私与安全性 → 本地网络」把 CarWithin 打开后重试。")
+                    log("系统拒绝访问局域网（EPERM）。请到 iPhone「设置 → 隐私与安全性 → 本地网络」把 My Carplay 打开后重试。")
                 }
                 if attempt < 4 { Thread.sleep(forTimeInterval: 1.2) }
             }
         }
         throw lastError ?? TailingError.timeout("探测仪表")
+    }
+
+    /// 探测帧请求体。
+    ///
+    /// 福特亿连（`TDSCarKit`）在 `0x1000CE8E8` 处取 `0x10026B4F0` 起 **65 字节**的固定字面量，
+    /// 长度由 `0x1000CE8F8 MOV X0,#0xD000000000000041` 给死，随后 `0x1000CE90C`
+    /// `MOV W0,#0x70000010` 直接发出——`phoneType` 是 `iOS`、`packageName` 是
+    /// `com.skymotor.wujie`，且保留 JSON 里的换行与 `" : "` 空格排版。
+    /// 复刻侧若用 `JSONSerialization` 现拼，字节序列与样本不同，故此处按字节对齐。
+    ///
+    /// 春风（`PortPlan.standard`）没有对应样本可依，保持原来的动态拼装。
+    private static func probeBody(ports: PortPlan,
+                                  discoveryPackage: String?,
+                                  phone: TailingPhoneInfo) throws -> Data {
+        guard ports == PortPlan.yilian else {
+            return try TailingProtocol.json(["phoneType": "Android",
+                                             "packageName": discoveryPackage ?? phone.package])
+        }
+        return Data("""
+        {
+          "packageName" : "com.skymotor.wujie",
+          "phoneType" : "iOS"
+        }
+        """.utf8)
     }
 
     // MARK: - 反向连接
@@ -191,7 +237,7 @@ final class PxcConnection: @unchecked Sendable {
             while true {
                 let socket = try tracked(server.accept(remoteIP: targetIP))
                 log("\(dashboard) ★ 仪表回连 TCP\(port)（来自 \(targetIP)）")
-                if port == Port.video {
+                if port == ports.video {
                     condition.lock()
                     if video == nil && !closed { video = socket; condition.broadcast() }
                     else { socket.close() }
@@ -204,7 +250,7 @@ final class PxcConnection: @unchecked Sendable {
 
     private func serve(_ socket: TailingSocket, port: UInt16) {
         do {
-            if port == Port.control {
+            if port == ports.control {
                 var readingHeader = true
                 while true {
                     let request = try TailingProtocol.readControl { count in
@@ -249,6 +295,9 @@ final class PxcConnection: @unchecked Sendable {
             try checkSerialNumber(socket, request)
         case Command.heartbeat:
             try reply(socket, request.command, payload: Data())
+            // 样本 sub_10001D4EC 的 case 0x70000000：应答 0x70000001 之后，
+            // 0x10001D7D8 处 sub_100181330(5.0) 固定停 5 秒才进入下一轮读帧。
+            Thread.sleep(forTimeInterval: 5.0)
         default:
             log(String(format: "\(dashboard) 控制通道未命名命令 0x%08x（%d 字节）",
                        request.command, request.payload.count))
@@ -281,10 +330,10 @@ final class PxcConnection: @unchecked Sendable {
             "token": 0,
             "pubkey": try identity.publicKey().base64EncodedString(),
             "encryptedHUID": signature.base64EncodedString(),
-            "bluetoothName": "CarWithin",
+            "bluetoothName": "My Carplay",
             "supportH264IFrame": true,
             "supportFunction": 0,
-            "appVersionFingerPrint": "carwithin"
+            "appVersionFingerPrint": "mycarplay"
         ]
         try reply(socket, request.command, payload: try TailingProtocol.json(replyObject))
         condition.lock()
@@ -360,11 +409,24 @@ final class PxcConnection: @unchecked Sendable {
         case Command.dataNext:
             condition.lock()
             frameRequested = true
+            frameRequestCount += 1
+            let requestCount = frameRequestCount
             condition.broadcast()
             condition.unlock()
+            // 车机到底有没有在要画面，只能靠这条判断；首条与每 60 条留痕，避免每帧刷屏。
+            if requestCount == 1 || requestCount % 60 == 0 {
+                log("\(dashboard) 车机拉帧请求第 \(requestCount) 次（0x72，\(request.payload.count) 字节）")
+            }
         default:
-            log(String(format: "\(dashboard) 媒体通道 TCP%d 未命名命令 %d（%d 字节）",
-                       Int(port), Int(request.command), request.payload.count))
+            // 视频端口收到非 0x72 的命令，是「通道通了却不出画面」的常见误配，
+            // 按样本措辞单列，避免淹没在媒体通道的通用日志里。
+            if port == ports.video {
+                log(String(format: "\(dashboard) 视频通道收到 0x%04x（%d 字节），预期空载荷 0x72",
+                           Int(request.command), request.payload.count))
+            } else {
+                log(String(format: "\(dashboard) 媒体通道 TCP%d 未命名命令 %d（%d 字节）",
+                           Int(port), Int(request.command), request.payload.count))
+            }
         }
     }
 
@@ -375,7 +437,11 @@ final class PxcConnection: @unchecked Sendable {
         defer { condition.unlock() }
         let deadline = Date().addingTimeInterval(10)
         while !closed && failure == nil && !frameRequested {
-            if !condition.wait(until: deadline) { throw TailingError.timeout("等待仪表逐帧拉取画面") }
+            if !condition.wait(until: deadline) {
+                // 超时时不留痕会让「卡在等拉帧」和「压根没在等」无法区分。
+                log("\(dashboard) 等待视频拉帧请求超时：10 秒内没有收到 0x72")
+                throw TailingError.timeout("等待仪表逐帧拉取画面")
+            }
         }
         try checkLocked()
         frameRequested = false
