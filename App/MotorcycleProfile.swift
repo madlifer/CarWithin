@@ -76,6 +76,6 @@ enum MotorcycleProfile: String, CaseIterable {
         return text
     }
     var pxcProfile: CfmotoProfile {
-        .init(width: width, height: height, fps: self == .fordYilian ? 60 : 30, bitrate: 3_500_000, label: title, discoversEasyConn: true)
+        .init(width: width, height: height, fps: self == .fordYilian ? fps : 30, bitrate: 3_500_000, label: title, discoversEasyConn: true)
     }
 }
