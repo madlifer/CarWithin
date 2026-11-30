@@ -1,0 +1,17 @@
+name: probe2
+on:
+  push:
+    branches: [build/ipa-unsigned]
+    paths:
+      - '.github/workflows/probe2.yml'
+jobs:
+  ubuntu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - run: uname -a && echo UBUNTU_OK
+  macos:
+    runs-on: macos-13
+    timeout-minutes: 4
+    steps:
+      - run: uname -a && echo MACOS_OK
