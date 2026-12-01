@@ -32,7 +32,9 @@ workflows:
 
       - name: Archive without signing
         script: |
-          set -e -o pipefail
+          set -e
+          mkdir -p build
+          set -o pipefail
           xcodebuild archive \
             -project TDSCarKit.xcodeproj \
             -scheme TDSCarKit \
