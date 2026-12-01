@@ -3281,7 +3281,7 @@ extension ReceiverViewController {
         ]
         if fordConnectionControl.selectedSegmentIndex == 1 {
             connection.append(.field(CWL("热点地址"), fordHotspotAddressField, placeholder: "172.20.10.1"))
-            connection.append(.info(CWL("热点模式"), "\u798f\u7279\u70ed\u70b9\u6a21\u5f0f \u00b7 iPhone"))
+            connection.append(.info(CWL("热点模式"), "福特热点模式 · iPhone"))
         }
         let picture: [SettingsRow] = [
             .control(CWL("画面尺寸"), icon: ("aspectratio", .systemGreen), carScreenSizeControl),
@@ -3294,7 +3294,7 @@ extension ReceiverViewController {
                             footer: CWL("开启 iPhone 个人热点，让车机加入，再打开原厂无线亿联并启动本机 CarPlay。"),
                             connection),
             SettingsSection(CWL("车机画面"),
-                            footer: CWL("自动适配读取车机尺寸，首次可能短暂重连。若车机上报 1908\u00d7672，自动适配会用 1904\u00d7672。自适应帧率静止 30 FPS、触控最高 60 FPS。"),
+                            footer: CWL("自动适配读取车机尺寸，首次可能短暂重连。若车机上报 1908×672，自动适配会用 1904×672。自适应帧率静止 30 FPS、触控最高 60 FPS。"),
                             picture)
         ]
     }
