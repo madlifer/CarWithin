@@ -192,9 +192,13 @@ final class CfmotoOutput {
                 var disconnectedSince: TimeInterval?
                 let maxReconnectDuration: TimeInterval = 180
                 while active {
+                    // 福特「车机连手机热点」：连接方向反过来，由车机主动连进 iPhone 热点。
+                    let awaitsDashboard = profile.discoversEasyConn
+                        && UserDefaults.standard.integer(forKey: "fordConnectionMode") == 1
                     let conn = PxcConnection(localIP: localAddress, targetIP: targetAddress,
                                              phone: phone, dashboard: profile.label,
                                              discoversEasyConn: profile.discoversEasyConn,
+                                             awaitsDashboard: awaitsDashboard,
                                              ports: profile.ports, log: onLog)
                     // 车机触摸 → CarPlay HID。坐标按当前协商尺寸归一化；抬起或取消时清空该源，
                     // 否则触点会一直卡在 HID 槽里保持按下。

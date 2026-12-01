@@ -3293,7 +3293,7 @@ extension ReceiverViewController {
     private func fordYilianOutputSections() -> [SettingsSection] {
         var connection: [SettingsRow] = [
             .control(CWL("连接方式"), icon: ("wifi.router", .systemBlue), fordConnectionControl),
-            .field(CWL("车机 IP 地址"), motorcycleAddressField, placeholder: "172.20.10.11"),
+            .field(CWL("车机 IP 地址"), motorcycleAddressField, placeholder: "172.20.10.2"),
             .note(motorcycleStatus)
         ]
         if fordConnectionControl.selectedSegmentIndex == 1 {

@@ -62,6 +62,9 @@ final class PxcConnection: @unchecked Sendable {
     private var probePort: UInt16
     private var discoveryPackage: String?
     private let discoversEasyConn: Bool
+    /// true = 车机连本机热点（iPhone 开热点，车机加入）。
+    /// 此时不需要也不应该主动探测，只监听等车机连入，且来源 IP 不可预知。
+    private let awaitsDashboard: Bool
     private let phone: TailingPhoneInfo
     private let dashboard: String
     private let identityProvider: () throws -> TailingIdentity
@@ -88,9 +91,11 @@ final class PxcConnection: @unchecked Sendable {
     init(localIP: String, targetIP: String, phone: TailingPhoneInfo, dashboard: String,
          identityProvider: @escaping () throws -> TailingIdentity = TailingIdentity.load,
          discoversEasyConn: Bool = false,
+         awaitsDashboard: Bool = false,
          ports: PortPlan = .standard,
          log: @escaping (String) -> Void) {
         self.discoversEasyConn = discoversEasyConn
+        self.awaitsDashboard = awaitsDashboard
         self.ports = ports
         self.probePort = ports.probe
         self.localIP = localIP
@@ -143,7 +148,7 @@ final class PxcConnection: @unchecked Sendable {
     }
 
     func start() throws {
-        if discoversEasyConn {
+        if discoversEasyConn && !awaitsDashboard {
             if let endpoint = EasyConnDiscovery.find(expected: targetIP.isEmpty ? nil : targetIP) {
                 targetIP = endpoint.address; probePort = endpoint.port; discoveryPackage = endpoint.package
                 log("EasyConn mDNS：\(endpoint.address):\(endpoint.port)，\(endpoint.package)")
@@ -156,18 +161,28 @@ final class PxcConnection: @unchecked Sendable {
         let loaded = try identityProvider()
         condition.lock(); identity = loaded; condition.unlock()
 
+        // 车机连手机热点时，车机拿到的 IP 由热点分配，事先不知道；
+        // 绑 0.0.0.0 才能在任何本机地址上收到车机的回连。
+        let listenIP = awaitsDashboard ? TailingSocket.anyAddress : localIP
         var listeners: [(UInt16, TailingSocket)] = []
         for port in [ports.control, ports.media, ports.video] {
             let server = try tracked(TailingSocket.create())
-            try server.listen(localIP: localIP, port: port)
+            try server.listen(localIP: listenIP, port: port)
             listeners.append((port, server))
         }
         for (port, server) in listeners {
             DispatchQueue.global(qos: .userInitiated).async { [self] in accept(server, port: port) }
         }
-        log("\(dashboard) TCP 已监听 \(localIP):\(ports.control)/\(ports.media)/\(ports.video)，正在探测仪表")
+        let localAddresses = ReceiverConfiguration.localIPv4Addresses().joined(separator: " / ")
+        log("\(dashboard) 本机 IPv4：\(localAddresses.isEmpty ? "无（热点未开启？）" : localAddresses)")
+        log("\(dashboard) TCP 已监听 \(listenIP):\(ports.control)/\(ports.media)/\(ports.video)"
+            + "（\(awaitsDashboard ? "热点模式·等车机连入" : "亿连模式·主动探测 \(targetIP)")）")
 
-        try probe()
+        if awaitsDashboard {
+            log("\(dashboard) 热点模式：跳过主动探测。请让车机加入 iPhone 个人热点，再打开原厂无线亿联")
+        } else {
+            try probe()
+        }
 
         let deadline = Date().addingTimeInterval(20)
         condition.lock()
@@ -242,8 +257,10 @@ final class PxcConnection: @unchecked Sendable {
     private func accept(_ server: TailingSocket, port: UInt16) {
         do {
             while true {
-                let socket = try tracked(server.accept(remoteIP: targetIP))
-                log("\(dashboard) ★ 仪表回连 TCP\(port)（来自 \(targetIP)）")
+                let socket = try tracked(server.accept(remoteIP: awaitsDashboard ? nil : targetIP) { peer in
+                    self.log("\(self.dashboard) TCP\(port) 收到连接，来源 \(peer)")
+                })
+                log("\(dashboard) ★ 仪表回连 TCP\(port)（\(awaitsDashboard ? "热点模式，来源已记录" : "来自 \(targetIP)")）")
                 if port == ports.video {
                     condition.lock()
                     if video == nil && !closed { video = socket; condition.broadcast() }

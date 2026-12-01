@@ -44,6 +44,10 @@ final class TailingSocket: @unchecked Sendable {
         } catch { socket.close(); throw error }
     }
 
+    /// 绑所有网卡。车机连手机热点时，本机热点地址和车机所在网段是同一个，
+    /// 但系统可能还有别的地址，绑具体地址会让车机连不上。
+    static let anyAddress = "0.0.0.0"
+
     func listen(localIP: String, port: UInt16) throws {
         let fd = try duplicate()
         defer { release(fd) }
@@ -75,7 +79,9 @@ final class TailingSocket: @unchecked Sendable {
         }
     }
 
-    func accept(remoteIP: String) throws -> TailingSocket {
+    /// remoteIP 传 nil 表示不校验来源：车机连手机热点时，车机 IP 由热点分配，
+    /// 事先并不知道，硬校验会把车机的每一次回连都丢弃。
+    func accept(remoteIP: String?, onPeer: ((String) -> Void)? = nil) throws -> TailingSocket {
         let fd = try duplicate()
         defer { release(fd) }
         while true {
@@ -89,16 +95,31 @@ final class TailingSocket: @unchecked Sendable {
                 if errno == EAGAIN || errno == EINTR { continue }
                 throw TailingError.system(CWL("接受 TCP"), errno)
             }
-            let expected = try Self.address(remoteIP, 0)
-            guard address.sin_family == sa_family_t(AF_INET),
-                  address.sin_addr.s_addr == expected.sin_addr.s_addr else {
+            guard address.sin_family == sa_family_t(AF_INET) else {
                 Darwin.close(accepted)
                 continue
+            }
+            onPeer?(Self.text(address))
+            if let remoteIP, !remoteIP.isEmpty {
+                let expected = try Self.address(remoteIP, 0)
+                guard address.sin_addr.s_addr == expected.sin_addr.s_addr else {
+                    Darwin.close(accepted)
+                    continue
+                }
             }
             let socket = TailingSocket(accepted)
             do { try Self.configure(accepted); return socket }
             catch { socket.close(); throw error }
         }
+    }
+
+    static func text(_ address: sockaddr_in) -> String {
+        var value = address
+        var buffer = [CChar](repeating: 0, count: Int(INET_ADDRSTRLEN))
+        guard inet_ntop(AF_INET, &value.sin_addr, &buffer, socklen_t(INET_ADDRSTRLEN)) != nil else {
+            return "?"
+        }
+        return String(cString: buffer) + ":" + String(UInt16(bigEndian: address.sin_port))
     }
 
     func readExactly(_ count: Int, timeout: TimeInterval? = 10, waitForFirstByte: Bool = false) throws -> Data {
