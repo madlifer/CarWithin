@@ -76,6 +76,16 @@ enum MotorcycleProfile: String, CaseIterable {
         return text
     }
     var pxcProfile: CfmotoProfile {
-        .init(width: width, height: height, fps: self == .fordYilian ? fps : 30, bitrate: 3_500_000, label: title, discoversEasyConn: true)
+        var profile = CfmotoProfile(width: width, height: height,
+                                    fps: self == .fordYilian ? fps : 30,
+                                    bitrate: 3_500_000, label: title,
+                                    discoversEasyConn: true)
+        if self == .fordYilian {
+            // 福特亿连媒体/视频换到 10711/10710，控制与探测沿用 10922/10930。
+            profile.ports = .yilian
+            profile.roundedCorners = true
+            profile.cornerRadius = min(CGFloat(width), CGFloat(height)) * 0.045
+        }
+        return profile
     }
 }

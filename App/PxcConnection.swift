@@ -112,6 +112,31 @@ final class PxcConnection: @unchecked Sendable {
         return negotiated
     }
 
+    /// iPhone 个人热点是固定 172.20.10.0/28，客户端从 .2 起。
+    /// 用户填了地址就先试它，然后再扫一遍整段，避免填错就彻底连不上。
+    static func hotspotCandidates(_ configured: String) -> [String] {
+        var list: [String] = []
+        let trimmed = configured.trimmingCharacters(in: .whitespaces)
+        if !trimmed.isEmpty, trimmed != TailingSocket.anyAddress, trimmed.contains(".") { list.append(trimmed) }
+        for host in 2...14 {
+            let address = "172.20.10.\(host)"
+            if !list.contains(address) { list.append(address) }
+        }
+        return list
+    }
+
+    /// 探测端口是否有人监听。只做 TCP 连接，不发协议数据。
+    static func reachable(_ address: String, port: UInt16) -> Bool {
+        guard let socket = try? TailingSocket.create() else { return false }
+        defer { socket.close() }
+        do {
+            try socket.connect(localIP: TailingSocket.anyAddress, remoteIP: address, port: port, timeout: 0.4)
+            return true
+        } catch {
+            return false
+        }
+    }
+
     /// 由本机 IP 推出来的仪表网关地址：春风仪表热点固定把仪表放在网关（.1）。
     static func gateway(for localIP: String) -> String? {
         var parts = localIP.split(separator: ".").map(String.init)
@@ -148,7 +173,21 @@ final class PxcConnection: @unchecked Sendable {
     }
 
     func start() throws {
-        if discoversEasyConn && !awaitsDashboard {
+        if awaitsDashboard {
+            // 亿连是「手机先探车机 10930，车机再回连手机 10922」。
+            // 车机加入 iPhone 热点后 IP 由热点分配，事先不知道，所以先扫一遍热点子网。
+            let candidates = Self.hotspotCandidates(targetIP)
+            log("\(dashboard) 热点模式：扫描 \(candidates.count) 个地址的 \(ports.probe) 找仪表")
+            var found: String?
+            for address in candidates {
+                if Self.reachable(address, port: ports.probe) { found = address; break }
+            }
+            guard let hit = found else {
+                throw TailingError.protocolFailure(CWL("热点子网里没有找到仪表。请确认车机已加入本机热点，并停在原厂无线亿联页面"))
+            }
+            targetIP = hit
+            log("\(dashboard) 热点模式：仪表在 \(hit):\(ports.probe)，开始握手")
+        } else if discoversEasyConn {
             if let endpoint = EasyConnDiscovery.find(expected: targetIP.isEmpty ? nil : targetIP) {
                 targetIP = endpoint.address; probePort = endpoint.port; discoveryPackage = endpoint.package
                 log("EasyConn mDNS：\(endpoint.address):\(endpoint.port)，\(endpoint.package)")
@@ -178,11 +217,7 @@ final class PxcConnection: @unchecked Sendable {
         log("\(dashboard) TCP 已监听 \(listenIP):\(ports.control)/\(ports.media)/\(ports.video)"
             + "（\(awaitsDashboard ? "热点模式·等车机连入" : "亿连模式·主动探测 \(targetIP)")）")
 
-        if awaitsDashboard {
-            log("\(dashboard) 热点模式：跳过主动探测。请让车机加入 iPhone 个人热点，再打开原厂无线亿联")
-        } else {
-            try probe()
-        }
+        try probe()
 
         let deadline = Date().addingTimeInterval(20)
         condition.lock()
