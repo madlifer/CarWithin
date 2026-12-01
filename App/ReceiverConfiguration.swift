@@ -118,7 +118,15 @@ struct ReceiverConfiguration {
     }
 
     static func wifiIPv4Address() -> String? {
-        localIPv4Addresses(interface: "en0").first
+        // iPhone 开个人热点时 en0 上没有 IPv4：热点被 NAT 到 bridge100 上，
+        // 网段固定 172.20.10.0/28（网关 .1）。只认 en0 会让「车机连手机热点」
+        // 一路走到「未获得 Wi-Fi 地址」。
+        if let en0 = localIPv4Addresses(interface: "en0").first { return en0 }
+        let all = localIPv4Addresses()
+        if let hotspot = all.first(where: { $0.hasPrefix("172.20.10.") }) { return hotspot }
+        if let bridge = localIPv4Addresses(interface: "bridge100").first { return bridge }
+        if let bridge = all.first(where: { $0.hasPrefix("172.20.10.") }) { return bridge }
+        return all.first { !$0.hasPrefix("169.254.") && !$0.hasPrefix("0.") }
     }
 
     static func localIPv4Addresses(interface: String? = nil) -> [String] {
