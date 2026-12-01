@@ -72,6 +72,9 @@ final class CfmotoOutput {
     private let noticeLock = NSLock()
     private var lastLog: ((String) -> Void)?
     private var lastMissingSessionNotice: TimeInterval = 0
+    /// 车机（锐界 L 无线亿联）回传的触摸，坐标已归一化到 0…1。
+    /// 空数组表示该源的手指全部抬起。
+    var onTouches: (([TouchPoint]) -> Void)?
 
     init(name: String = "cfmoto") {
         queue = DispatchQueue(label: "My Carplay.\(name)", qos: .userInitiated)
@@ -85,7 +88,8 @@ final class CfmotoOutput {
         stop()
         let next = Session(queue: queue, localAddress: localAddress, targetAddress: targetAddress,
                            phone: phone, profile: profile,
-                           onState: onState, onLog: onLog, requestKeyframe: requestKeyframe, onGiveUp: onGiveUp)
+                           onState: onState, onLog: onLog, requestKeyframe: requestKeyframe, onGiveUp: onGiveUp,
+                           onTouches: onTouches)
         session = next
         lastLog = onLog
         next.start()
@@ -127,6 +131,7 @@ final class CfmotoOutput {
         let onLog: (String) -> Void
         let requestKeyframe: () -> Void
         let onGiveUp: (() -> Void)?
+        let onTouches: (([TouchPoint]) -> Void)?
         private let lock = NSLock()
         private var cancelled = false
         private var acceptingFrames = true
@@ -161,7 +166,8 @@ final class CfmotoOutput {
 
         init(queue: DispatchQueue, localAddress: String, targetAddress: String, phone: TailingPhoneInfo,
              profile: CfmotoProfile, onState: @escaping (String) -> Void, onLog: @escaping (String) -> Void,
-             requestKeyframe: @escaping () -> Void, onGiveUp: (() -> Void)? = nil) {
+             requestKeyframe: @escaping () -> Void, onGiveUp: (() -> Void)? = nil,
+             onTouches: (([TouchPoint]) -> Void)? = nil) {
             self.queue = queue
             self.localAddress = localAddress
             self.targetAddress = targetAddress
@@ -175,6 +181,7 @@ final class CfmotoOutput {
             self.onLog = onLog
             self.requestKeyframe = requestKeyframe
             self.onGiveUp = onGiveUp
+            self.onTouches = onTouches
         }
 
         func start() {
@@ -189,6 +196,22 @@ final class CfmotoOutput {
                                              phone: phone, dashboard: profile.label,
                                              discoversEasyConn: profile.discoversEasyConn,
                                              ports: profile.ports, log: onLog)
+                    // 车机触摸 → CarPlay HID。坐标按当前协商尺寸归一化；抬起或取消时清空该源，
+                    // 否则触点会一直卡在 HID 槽里保持按下。
+                    conn.onTouch = { [weak self] action, x, y in
+                        guard let self else { return }
+                        let (width, height) = self.queue.sync { (self.encodeWidth, self.encodeHeight) }
+                        guard action != 3, action != 5, x >= 0, y >= 0 else {
+                            self.onTouches?([])
+                            return
+                        }
+                        // 车机可能按像素上报，也可能按 0…65535 上报；超量程时按 65535 换算，
+                        // 免得手指只在内屏一小块里移动。
+                        let overRange = x > width || y > height
+                        let nx = min(max(Double(x) / (overRange ? 65535 : Double(max(width, 1))), 0), 1)
+                        let ny = min(max(Double(y) / (overRange ? 65535 : Double(max(height, 1))), 0), 1)
+                        self.onTouches?([TouchPoint(id: 0, x: nx, y: ny)])
+                    }
                     guard installConnection(conn) else { break }
                     do {
                         try conn.start()

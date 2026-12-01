@@ -50,6 +50,10 @@ final class PxcConnection: @unchecked Sendable {
         static let configExtend: UInt16 = 96
         static let dataStart: UInt16 = 112
         static let dataNext: UInt16 = 114
+        /// 车机（显示端）回传的屏幕触摸。命令号取自 libEPSDK 的
+        /// `CarbitEPSDK::EPHardwareAuth::getScreenTouchCmd()`
+        /// （0x1af730: `mov w0, #0x20; ret`）。
+        static let screenTouch: UInt16 = 0x20
     }
 
     private let localIP: String
@@ -77,6 +81,9 @@ final class PxcConnection: @unchecked Sendable {
     private var frameRequestCount = 0
     private var negotiated = MediaSize(width: 800, height: 384, fps: 30)
     private var framesSent = 0
+    /// 车机在媒体通道回传的触摸：action 1/2/3（5 为取消），x/y 是车机像素坐标。
+    /// 只在车机反连、媒体通道已通时出现，不参与握手判定。
+    var onTouch: ((_ action: Int, _ x: Int, _ y: Int) -> Void)?
 
     init(localIP: String, targetIP: String, phone: TailingPhoneInfo, dashboard: String,
          identityProvider: @escaping () throws -> TailingIdentity = TailingIdentity.load,
@@ -424,6 +431,16 @@ final class PxcConnection: @unchecked Sendable {
             if requestCount == 1 || requestCount % 60 == 0 {
                 log("\(dashboard) 车机拉帧请求第 \(requestCount) 次（0x72，\(request.payload.count) 字节）")
             }
+        case Command.screenTouch:
+            // 车机把显示端触摸回传：18 字节 = u16 事件 + u16 x + u16 y + 保留。
+            // 依据 libEPSDK 的 CtrlMirror::handleScreenEvent（0x1d7064）：
+            // `cmp w19,#0x12` 后 memcpy min(len,18)，再读 u16[0]、u32[2..5]、u16[6]。
+            let body = request.payload
+            let action = body.count >= 2 ? Int(body.uint16LE(0)) : -1
+            let x = body.count >= 4 ? Int(body.uint16LE(2)) : -1
+            let y = body.count >= 6 ? Int(body.uint16LE(4)) : -1
+            log("\(dashboard) 车机触摸 action=\(action) x=\(x) y=\(y) 原始=\(body.map { String(format: "%02x", $0) }.joined())")
+            onTouch?(action, x, y)
         default:
             // 视频端口收到非 0x72 的命令，是「通道通了却不出画面」的常见误配，
             // 按样本措辞单列，避免淹没在媒体通道的通用日志里。

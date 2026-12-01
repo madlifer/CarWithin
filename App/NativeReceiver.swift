@@ -170,6 +170,8 @@ final class NativeReceiver {
                         versionCode: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0,
                         model: "iPhone", systemVersion: ProcessInfo.processInfo.operatingSystemVersionString,
                         width: configuration.width, height: configuration.height, rotation: 1)
+                    // 车机（显示端）的触摸回传走同一条 HID 通道，源名用 pxc 与 carlife 区分开。
+                    self.motorcyclePXC.onTouches = { [weak self] in self?.touches(source: "pxc", $0) }
                     self.motorcyclePXC.start(localAddress: configuration.address, targetAddress: address, phone: phone,
                         profile: profile.pxcProfile, onState: state, onLog: log, requestKeyframe: keyframe)
                 } else {
