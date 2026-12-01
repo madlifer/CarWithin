@@ -1530,12 +1530,21 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 passwordField.text = saved; openNetworkSwitch.isOn = saved.isEmpty
                 passwordStatus.text = WiFiCredentials.isTemporary(for: ssid)
                     ? WiFiCredentials.temporaryNotice : CWL("已读取保存的 Wi-Fi 配置")
+            } else if let builtin = WiFiPresetStore.builtinPassword(for: ssid) {
+                passwordField.text = builtin; openNetworkSwitch.isOn = false
+                passwordStatus.text = CWL("已填入内置车机热点密码")
             }
         } catch {
             if (error as NSError).domain == NSOSStatusErrorDomain,
                (error as NSError).code == Int(errSecMissingEntitlement) {
                 passwordStatus.text = CWL("当前签名无法读取钥匙串（-34018）。请手动输入 Wi-Fi 密码，密码仅在本次 App 运行期间保留。")
             } else { passwordStatus.text = CWL("无法读取已保存的密码，请重新输入。") }
+            // 未签名包读不了钥匙串（-34018），内置热点的密码在这里兜底。
+            if let builtin = WiFiPresetStore.builtinPassword(for: ssid),
+               (passwordField.text ?? "").isEmpty {
+                passwordField.text = builtin; openNetworkSwitch.isOn = false
+                passwordStatus.text = CWL("已填入内置车机热点密码")
+            }
         }
     }
     private func refreshNetworkSummary() {
@@ -2793,6 +2802,10 @@ extension ReceiverViewController {
     }
 
     /// 高级设置：画面与声音，以及调试类入口。
+    @objc fileprivate func lanOnlyModeChanged(_ sender: UISwitch) {
+        NetworkPolicy.isLANOnly = sender.isOn
+    }
+
     fileprivate func advancedSettingsPage() -> SettingsPageController {
         page(CWL("高级设置")) { [unowned self] in
             var media: [SettingsRow] = [
@@ -2817,6 +2830,10 @@ extension ReceiverViewController {
                 })
             }
             var extra: [SettingsRow] = []
+            let lanSwitch = UISwitch()
+            lanSwitch.isOn = NetworkPolicy.isLANOnly
+            lanSwitch.addTarget(self, action: #selector(lanOnlyModeChanged(_:)), for: .valueChanged)
+            extra.append(.control(CWL("仅局域网流量"), icon: ("wifi.slash", .systemOrange), lanSwitch))
             if needsNetworkDetails {
                 extra.append(.page(CWL("Wi-Fi 与网络"), icon: ("wifi", .systemBlue), detail: { [unowned self] in
                     self.running || self.waitingForNetwork ? nil : CWL("添加")
@@ -2830,7 +2847,7 @@ extension ReceiverViewController {
             })
             return [
                 SettingsSection(CWL("画面与声音"), media),
-                SettingsSection(CWL("其他"), extra)
+                SettingsSection(CWL("其他"), footer: NetworkPolicy.explanation, extra)
             ]
         }
     }

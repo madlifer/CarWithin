@@ -75,6 +75,9 @@ enum HTTPSConfiguration {
         return (rawIdentity as! SecIdentity, chain)
     }
     static func updateDNS(address: String) async throws {
+        guard NetworkPolicy.allowsExternalTraffic else {
+            throw ConfigurationError(CWL("已开启仅局域网模式。DuckDNS 需要访问互联网，请先在高级设置里关闭它。"))
+        }
         guard let domain = normalizedDomain(domain), let data = try secret("duckToken"),
               let token = String(data: data, encoding: .utf8), !token.isEmpty else {
             throw ConfigurationError(CWL("请填写 DuckDNS 域名和 Token。"))

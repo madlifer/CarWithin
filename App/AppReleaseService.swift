@@ -159,6 +159,8 @@ struct AppReleaseService {
     }
 
     private func read(_ address: String) async throws -> (Data, HTTPURLResponse) {
+        // 车机热点按流量计费，默认不产生任何外网请求。
+        guard NetworkPolicy.allowsExternalTraffic else { throw ReleaseError.invalid }
         var request = URLRequest(url: URL(string: address)!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("CarWithin-iOS", forHTTPHeaderField: "User-Agent")

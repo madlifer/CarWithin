@@ -86,6 +86,7 @@ struct SupporterDirectory: Codable {
     }
 
     func refresh() async -> Bool {
+        guard NetworkPolicy.allowsExternalTraffic else { return false }
         guard let remoteURL, remoteURL.scheme == "https" else { return false }
         var request = URLRequest(url: remoteURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
         request.setValue("application/json", forHTTPHeaderField: "Accept")

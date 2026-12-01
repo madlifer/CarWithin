@@ -251,3 +251,22 @@ struct ConfigurationError: LocalizedError {
     init(_ message: String) { self.message = message }
     var errorDescription: String? { message }
 }
+
+
+/// 车机热点多半按流量计费，连上以后 iPhone 的默认路由会指向它：
+/// 不只是本 App，连系统和其他 App 的外网流量都会走车机 SIM。
+/// 这里保证本 App 自己一滴外网流量都不产生（发布检查 / 支持者名单 / DuckDNS 更新）。
+enum NetworkPolicy {
+    private static let key = "lanOnlyTraffic"
+
+    /// 默认开启。关闭后才会去拉 GitHub 发布信息这类外网资源。
+    static var isLANOnly: Bool {
+        get { (UserDefaults.standard.object(forKey: key) as? Bool) ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: key) }
+    }
+
+    static var allowsExternalTraffic: Bool { !isLANOnly }
+
+    /// 给设置页显示的一句话，说明为什么默认不开外网。
+    static let explanation = CWL("连车机热点时 iPhone 的外网流量会走车机 SIM 卡。开启后本 App 只在局域网内通信，检查更新与支持者名单需要手动关闭。")
+}
