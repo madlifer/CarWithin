@@ -299,8 +299,15 @@ final class PxcConnection: @unchecked Sendable {
             // 0x10001D7D8 处 sub_100181330(5.0) 固定停 5 秒才进入下一轮读帧。
             Thread.sleep(forTimeInterval: 5.0)
         default:
-            log(String(format: "\(dashboard) 控制通道未命名命令 0x%08x（%d 字节）",
-                       request.command, request.payload.count))
+            let head = request.payload.prefix(180)
+            let hex = head.map { String(format: "%02x", $0) }.joined(separator: " ")
+            log(String(format: "\(dashboard) 控制通道未命名命令 0x%08x（%d 字节）hex=%@",
+                       request.command, request.payload.count, hex))
+            if let text = String(data: request.payload.prefix(600), encoding: .utf8), !text.isEmpty {
+                log("\(dashboard) 未命名命令载荷文本：\(text)")
+            }
+            // 未知命令先按「请求-应答」模式回空，避免车机停在等待应答上。
+            try? reply(socket, request.command, payload: Data())
         }
     }
 
