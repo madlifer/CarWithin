@@ -25,7 +25,7 @@ workflows:
 
       - name: Archive without signing
         script: |
-          set -e
+          set -e -o pipefail
           xcodebuild archive \
             -project TDSCarKit.xcodeproj \
             -scheme TDSCarKit \
@@ -38,7 +38,9 @@ workflows:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGN_ENTITLEMENTS="" \
-            ONLY_ACTIVE_ARCH=NO
+            ONLY_ACTIVE_ARCH=NO 2>&1 | tee build/xcodebuild.log
+          echo "=== swift errors ==="
+          grep -n "error:" build/xcodebuild.log | head -40 || true
 
       - name: Assemble IPA
         script: |
@@ -65,5 +67,6 @@ workflows:
 
     artifacts:
       - TDSCarKit-unsigned.ipa
+      - build/xcodebuild.log
       - build/TDSCarKit.xcarchive
       - build/dd/Logs/Build/*.xcactivitylog
