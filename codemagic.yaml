@@ -47,7 +47,8 @@ workflows:
             CODE_SIGN_ENTITLEMENTS="" \
             ONLY_ACTIVE_ARCH=NO 2>&1 | tee build/xcodebuild.log
           echo "=== swift errors ==="
-          grep -n "error:" build/xcodebuild.log | head -40 || true
+          grep -n "error:" build/xcodebuild.log > build/errors.txt || true
+          head -40 build/errors.txt || true
 
       - name: Assemble IPA
         script: |
