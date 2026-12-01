@@ -17,6 +17,7 @@ final class SameDeviceProbe {
     private var configuration: ReceiverConfiguration?
     private var messageBytes = Data()
     private var requested = false
+    private var sessionAttempt = 0
     private var controlConnected = false
     private var expectsLocalControl = true
     var onLog: ((String) -> Void)?
@@ -54,7 +55,7 @@ final class SameDeviceProbe {
     func stop() {
         active = false; generation = UUID(); transport.stop(); transport.onData = nil; parser = IAP2Parser()
         identity = nil; configuration = nil; messageBytes = Data(); sequence = 0x10; acknowledgement = 0
-        session = 1; lastPayloadSequence = nil; linked = false; authenticated = false; identified = false; requested = false; controlConnected = false
+        session = 1; lastPayloadSequence = nil; linked = false; authenticated = false; identified = false; requested = false; controlConnected = false; sessionAttempt = 0
     }
     func didConnectControl() {
         guard active else { return }
@@ -63,8 +64,17 @@ final class SameDeviceProbe {
     }
     private func requestSession(_ configuration: ReceiverConfiguration) throws {
         let wifi = try AccessoryMessages.WiFi(ssid: configuration.ssid, password: configuration.password, channel: configuration.wifiChannel)
-        try send(AccessoryMessages.startSession(address: configuration.address, port: configuration.port,
-            deviceID: configuration.deviceID, wifi: wifi))
+        // The first attempt uses the Wi-Fi address we advertise to the head unit. Later attempts fall
+        // back to loopback, because on this device the CarPlay daemon is our own peer.
+        let address = sessionAttempt == 0 ? configuration.address : "127.0.0.1"
+        sessionAttempt += 1
+        let message = try AccessoryMessages.startSession(address: address, port: configuration.port,
+            deviceID: configuration.deviceID, wifi: wifi)
+        let payload = message.encoded()
+        onLog?(CWL("0x4301 第 {1} 次请求，目标 {2}:{3}，payload {4} 字节：{5}", [String(describing: sessionAttempt),
+            address, String(describing: configuration.port), String(describing: payload.count),
+            payload.map { String(format: "%02X", $0) }.joined()]))
+        try send(message)
     }
     private func stage(_ message: String) { onLog?(message); onStage?(message) }
     private func finish(_ message: String) { onLog?(message); stop(); onFinished?(message) }
