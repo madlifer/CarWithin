@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 /// Main-queue session for the direct accessory transport.
@@ -48,7 +49,8 @@ final class SameDeviceProbe {
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 45) { [weak self] in
                 guard let self, self.active, self.generation == run, self.expectsLocalControl, !self.controlConnected else { return }
-                self.finish(CWL("未收到 CarPlay 控制连接，请检查 Wi-Fi 名称和密码后重试。兼容信道通常可保持默认值。"))
+                self.finish(CWL("未收到 CarPlay 控制连接：iOS 没有连上本机 127.0.0.1:{1}（已发 {2} 次 0x4301）",
+                    [String(describing: self.configuration?.port ?? 0), String(describing: self.sessionAttempt)]))
             }
         } catch { finish(CWL("本机传输失败：{1}", [String(describing: error.localizedDescription)])) }
     }
@@ -63,18 +65,51 @@ final class SameDeviceProbe {
         stage(CWL("CarPlay 控制连接已建立，正在协商会话"))
     }
     private func requestSession(_ configuration: ReceiverConfiguration) throws {
-        let wifi = try AccessoryMessages.WiFi(ssid: configuration.ssid, password: configuration.password, channel: configuration.wifiChannel)
-        // The first attempt uses the Wi-Fi address we advertise to the head unit. Later attempts fall
-        // back to loopback, because on this device the CarPlay daemon is our own peer.
-        let address = sessionAttempt == 0 ? configuration.address : "127.0.0.1"
+        // No Wi-Fi credentials here on purpose. Group 1 of 0x4301 is an instruction to join that
+        // network; on this build the accessory is the access point itself, so any SSID we hand over
+        // describes a network the device cannot join, and the CarPlay daemon never reaches the
+        // address:port below. Loopback goes first because the CarPlay daemon runs on this same
+        // device; the advertised address stays as the fallback in case it refuses to dial localhost.
+        let address = sessionAttempt == 0 ? "127.0.0.1" : configuration.address
         sessionAttempt += 1
         let message = try AccessoryMessages.startSession(address: address, port: configuration.port,
-            deviceID: configuration.deviceID, wifi: wifi)
+            deviceID: configuration.deviceID, wifi: nil)
         let payload = message.encoded()
         onLog?(CWL("0x4301 第 {1} 次请求，目标 {2}:{3}，payload {4} 字节：{5}", [String(describing: sessionAttempt),
             address, String(describing: configuration.port), String(describing: payload.count),
             payload.map { String(format: "%02X", $0) }.joined()]))
         try send(message)
+        probeLocalListener(configuration.port)
+    }
+    /// Confirms that the receiver is really listening on the port we just handed to the CarPlay
+    /// daemon. Without this, "iOS never connected" and "we were never listening" look identical in
+    /// the log, and they need completely different fixes.
+    private func probeLocalListener(_ port: UInt16) {
+        let expected = port
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            var address = sockaddr_in()
+            address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+            address.sin_family = sa_family_t(AF_INET)
+            address.sin_port = expected.bigEndian
+            address.sin_addr.s_addr = inet_addr("127.0.0.1")
+            let descriptor = socket(AF_INET, SOCK_STREAM, 0)
+            var reachable = false
+            if descriptor >= 0 {
+                defer { Darwin.close(descriptor) }
+                var timeout = timeval(tv_sec: 0, tv_usec: 400_000)
+                setsockopt(descriptor, SOL_SOCKET, SO_SNDTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+                reachable = withUnsafePointer(to: &address) { pointer in
+                    pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { socketAddress in
+                        Darwin.connect(descriptor, socketAddress, socklen_t(MemoryLayout<sockaddr_in>.size)) == 0
+                    }
+                }
+            }
+            DispatchQueue.main.async {
+                guard let self, self.active else { return }
+                self.onLog?(CWL("本机端口自检 {1}：{2}", [String(describing: expected),
+                    reachable ? "有监听" : "无监听（iOS 即使来连也会被拒）"]))
+            }
+        }
     }
     private func stage(_ message: String) { onLog?(message); onStage?(message) }
     private func finish(_ message: String) { onLog?(message); stop(); onFinished?(message) }
@@ -139,11 +174,20 @@ final class SameDeviceProbe {
             finish(CWL("iOS 拒绝了配件识别（0x1D03）：{1}", [String(describing: rejected)]))
         case 0x4300:
             guard authenticated, identified else { throw ProtocolError.malformed(CWL("认证或识别完成前收到 CarPlay 可用通知")) }
+            // The previous version only printed the first byte of each group, which cannot tell a
+            // transport type apart from a component index. The full parameter set is the only way to
+            // read what iOS is actually offering before we ask it to start CarPlay.
+            let flattened = message.parameters.map {
+                String(format: "%04X:%@", $0.id, $0.value.map { String(format: "%02X", $0) }.joined())
+            }.joined(separator: ",")
+            onLog?(CWL("0x4300 完整参数（{1} 组）：{2}", [String(describing: message.parameters.count), String(describing: flattened)]))
             for group in message.parameters {
-                let nested = try IAP2Parameter.parse(group.value)
-                if let value = nested.first(where: { $0.id == 0 })?.value.first {
-                    onLog?(CWL("CarPlay 可用传输 {1}：{2}", [String(describing: group.id), String(describing: value)]))
-                }
+                let nested = (try? IAP2Parameter.parse(group.value)) ?? []
+                let detail = nested.map {
+                    String(format: "%04X:%@", $0.id, $0.value.map { String(format: "%02X", $0) }.joined())
+                }.joined(separator: ",")
+                onLog?(CWL("CarPlay 可用传输组 {1}：{2}", [String(describing: group.id),
+                    String(describing: detail.isEmpty ? "空" : detail)]))
             }
             if controlConnected || (!expectsLocalControl && requested) { return }
             try requestSession(configuration)
